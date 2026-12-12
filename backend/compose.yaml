@@ -1,0 +1,36 @@
+services:
+  development-database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: spot_lock
+      POSTGRES_USER: spot_lock
+      POSTGRES_PASSWORD: local-dev-password
+    ports:
+      - "5432:5432"
+    volumes:
+      - development-database-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spot_lock -d spot_lock"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  test-database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: spot_lock_test
+      POSTGRES_USER: spot_lock
+      POSTGRES_PASSWORD: local-dev-password
+    ports:
+      - "5433:5432"
+    volumes:
+      - test-database-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spot_lock -d spot_lock_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  development-database-data:
+  test-database-data:
