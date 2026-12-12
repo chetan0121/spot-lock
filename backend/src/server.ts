@@ -1,7 +1,9 @@
-import { app } from './app.ts'
+import { createApp } from './app.ts'
 import { env } from './config/env.ts'
 import { prisma } from './utils/prisma.ts'
 import { startServer } from './startup.ts'
+
+const app = createApp()
 
 try {
   await startServer({
