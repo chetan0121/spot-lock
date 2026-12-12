@@ -13,4 +13,13 @@ describe('health endpoint', () => {
 
     expect(checkDatabase).toHaveBeenCalledOnce()
   })
+
+  it('reports the database as unavailable without exposing the error', async () => {
+    const checkDatabase = vi.fn().mockRejectedValue(new Error('database unavailable'))
+
+    await request(createApp({ checkDatabase })).get('/health').expect(503, {
+      status: 'error',
+      database: 'disconnected',
+    })
+  })
 })
