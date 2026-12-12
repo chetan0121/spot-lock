@@ -4,7 +4,7 @@ import { createApp } from '../../src/app.ts'
 
 describe('application factory', () => {
   it('creates an app with JSON and cookie parsing middleware', async () => {
-    const app = createApp()
+    const app = createApp({ checkDatabase: async () => {} })
 
     app.post('/test', (req, res) => {
       res.json({
@@ -24,8 +24,8 @@ describe('application factory', () => {
   })
 
   it('returns a fresh app instance for each call', async () => {
-    const firstApp = createApp()
-    const secondApp = createApp()
+    const firstApp = createApp({ checkDatabase: async () => {} })
+    const secondApp = createApp({ checkDatabase: async () => {} })
 
     firstApp.get('/test', (_req, res) => {
       res.sendStatus(204)

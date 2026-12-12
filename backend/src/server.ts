@@ -3,7 +3,11 @@ import { env } from './config/env.ts'
 import { prisma } from './utils/prisma.ts'
 import { startServer } from './startup.ts'
 
-const app = createApp()
+const app = createApp({
+  checkDatabase: async () => {
+    await prisma.$queryRaw`SELECT 1`
+  },
+})
 
 try {
   await startServer({
