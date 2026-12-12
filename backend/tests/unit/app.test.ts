@@ -1,5 +1,6 @@
-import { describe, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import request from 'supertest'
+import { Router } from 'express'
 import { createApp } from '../../src/app.ts'
 
 describe('application factory', () => {
@@ -33,5 +34,58 @@ describe('application factory', () => {
 
     await request(firstApp).get('/test').expect(204)
     await request(secondApp).get('/test').expect(404)
+  })
+
+  it('allows state-changing requests only from the configured frontend origin', async () => {
+    const frontendOrigin = 'http://localhost:5173'
+    let routeReached = false
+    const app = createApp({
+      checkDatabase: async () => {},
+      frontendOrigin,
+    })
+
+    app.post('/test', (_req, res) => {
+      routeReached = true
+      res.sendStatus(204)
+    })
+
+    await request(app)
+      .post('/test')
+      .set('Origin', 'http://attacker.example')
+      .expect(403, { error: 'Request origin is not allowed' })
+    expect(routeReached).toBe(false)
+
+    await request(app)
+      .post('/test')
+      .set('Origin', frontendOrigin)
+      .expect(204)
+      .expect('Access-Control-Allow-Origin', frontendOrigin)
+      .expect('Access-Control-Allow-Credentials', 'true')
+    expect(routeReached).toBe(true)
+  })
+
+  it('mounts the injected auth router under the API auth path', async () => {
+    const authRouter = Router()
+    authRouter.post('/register', (_req, res) => {
+      res.sendStatus(201)
+    })
+    authRouter.post('/login', (_req, res) => {
+      res.sendStatus(200)
+    })
+    const app = createApp({
+      checkDatabase: async () => {},
+      frontendOrigin: 'http://localhost:5173',
+      authRouter,
+    })
+
+    await request(app)
+      .post('/api/auth/register')
+      .set('Origin', 'http://localhost:5173')
+      .expect(201)
+
+    await request(app)
+      .post('/api/auth/login')
+      .set('Origin', 'http://localhost:5173')
+      .expect(200)
   })
 })
