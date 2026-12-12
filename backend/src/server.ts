@@ -1,9 +1,12 @@
 import { createApp } from './app.ts'
 import { env } from './config/env.ts'
+import { createAuthRouter } from './modules/auth/auth.routes.ts'
 import { prisma } from './utils/prisma.ts'
 import { startServer } from './startup.ts'
 
 const app = createApp({
+  frontendOrigin: env.FRONTEND_ORIGIN,
+  authRouter: createAuthRouter({ prisma }),
   checkDatabase: async () => {
     await prisma.$queryRaw`SELECT 1`
   },

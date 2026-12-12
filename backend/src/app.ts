@@ -1,15 +1,42 @@
 import cookieParser from 'cookie-parser'
+import cors from 'cors'
 import express, { type Express } from 'express'
+import type { Router } from 'express'
 
 type AppDependencies = {
   checkDatabase: () => Promise<void>
+  frontendOrigin?: string
+  authRouter?: Router
 }
 
-export function createApp({ checkDatabase }: AppDependencies): Express {
+export function createApp({
+  checkDatabase,
+  frontendOrigin,
+  authRouter,
+}: AppDependencies): Express {
   const app = express()
+
+  if (frontendOrigin) {
+    app.use(cors({ origin: frontendOrigin, credentials: true }))
+    app.use((req, res, next) => {
+      if (
+        ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+        req.get('origin') !== frontendOrigin
+      ) {
+        res.status(403).json({ error: 'Request origin is not allowed' })
+        return
+      }
+
+      next()
+    })
+  }
 
   app.use(express.json())
   app.use(cookieParser())
+
+  if (authRouter) {
+    app.use('/api/auth', authRouter)
+  }
 
   app.get('/health', async (_req, res) => {
     try {

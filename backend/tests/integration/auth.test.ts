@@ -1,10 +1,12 @@
 import 'dotenv/config'
 import { randomUUID } from 'node:crypto'
 import argon2 from 'argon2'
-import { Pool } from 'pg'
+import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, describe, expect, it } from 'vitest'
 import request from 'supertest'
+import { PrismaClient } from '../../src/generated/prisma/client.ts'
 import { createApp } from '../../src/app.ts'
+import { createAuthRouter } from '../../src/modules/auth/auth.routes.ts'
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL
 if (!testDatabaseUrl) {
@@ -20,12 +22,19 @@ if (
   throw new Error('Auth integration tests must use the dedicated local test database')
 }
 
-const database = new Pool({ connectionString: testDatabaseUrl })
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: testDatabaseUrl }),
+})
 const email = `register-${randomUUID()}@example.com`
-const app = createApp({ checkDatabase: async () => {} })
+const app = createApp({
+  checkDatabase: async () => {},
+  frontendOrigin: 'http://localhost:5173',
+  authRouter: createAuthRouter({ prisma }),
+})
 
 afterAll(async () => {
-  await database.end()
+  await prisma.user.deleteMany({ where: { email } })
+  await prisma.$disconnect()
 })
 
 describe('POST /api/auth/register', () => {
@@ -49,13 +58,13 @@ describe('POST /api/auth/register', () => {
     expect(response.body.user).not.toHaveProperty('password')
     expect(response.body.user).not.toHaveProperty('passwordHash')
 
-    const result = await database.query(
-      'SELECT "name", "email", "passwordHash", "role" FROM "User" WHERE "email" = $1',
-      [email],
-    )
-    expect(result.rows).toHaveLength(1)
-    expect(result.rows[0].passwordHash).not.toBe('secure-password')
-    expect(await argon2.verify(result.rows[0].passwordHash, 'secure-password')).toBe(true)
-    await database.query('DELETE FROM "User" WHERE "email" = $1', [email])
+    const persistedUser = await prisma.user.findUnique({ where: { email } })
+    expect(persistedUser).not.toBeNull()
+    if (!persistedUser) {
+      throw new Error('Registered user was not persisted')
+    }
+
+    expect(persistedUser.passwordHash).not.toBe('secure-password')
+    expect(await argon2.verify(persistedUser.passwordHash, 'secure-password')).toBe(true)
   })
 })
