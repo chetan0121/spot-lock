@@ -6,7 +6,7 @@
 - This is an event-ticket-booking monorepo: an Express/TypeScript API and a React/TypeScript SPA backed by PostgreSQL and Prisma. Product requirements and architecture are documented separately; do not change either without the user's approval.
 - Keep backend and frontend as separate npm packages, each with its own package manifest, lockfile, `node_modules`, TypeScript, ESLint, and Prettier configuration. Do not add a root package manifest, root dependencies, npm workspaces, or shared tooling configurations.
 - Implement only the event browsing/search, authentication, admin event management, booking, and cancellation scope in the requirements. Do not add payments, refresh tokens, a session table, or optional features unless requested.
-- The current workspace contains planning documents, not an implemented application. Treat the folder structure as an estimate; inspect the actual tree before assuming code or tools exist.
+- The current workspace contains project documentation and partial backend setup; do not assume product features or the frontend are implemented. Treat the folder structure as an estimate and inspect the actual tree before assuming code or tools exist.
 
 ## 2. Required development workflow
 
