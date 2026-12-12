@@ -1,7 +1,18 @@
 import argon2 from 'argon2'
 import { Router } from 'express'
+import { sign } from 'jsonwebtoken'
 import { z } from 'zod'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
+
+const loginSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email()
+    .max(254)
+    .transform(email => email.toLowerCase()),
+  password: z.string().min(1).max(128),
+})
 
 const registerSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -16,6 +27,8 @@ const registerSchema = z.object({
 
 type AuthRouterDependencies = {
   prisma: PrismaClient
+  jwtSecret: string
+  isProduction: boolean
 }
 
 function isUniqueConstraintError(error: unknown): boolean {
@@ -24,8 +37,44 @@ function isUniqueConstraintError(error: unknown): boolean {
   )
 }
 
-export function createAuthRouter({ prisma }: AuthRouterDependencies): Router {
+export function createAuthRouter({
+  prisma,
+  jwtSecret,
+  isProduction,
+}: AuthRouterDependencies): Router {
   const router = Router()
+
+  router.post('/login', async (req, res, next) => {
+    const parsedBody = loginSchema.safeParse(req.body)
+    if (!parsedBody.success) {
+      res.status(400).json({ error: 'Invalid login details' })
+      return
+    }
+
+    const { email, password } = parsedBody.data
+
+    try {
+      const user = await prisma.user.findUnique({ where: { email } })
+      if (!user || !(await argon2.verify(user.passwordHash, password))) {
+        res.status(401).json({ error: 'Invalid email or password' })
+        return
+      }
+
+      const token = sign({ sub: user.id }, jwtSecret, { expiresIn: '24h' })
+      res.cookie('access_token', token, {
+        httpOnly: true,
+        maxAge: 24 * 60 * 60 * 1000,
+        path: '/',
+        sameSite: isProduction ? 'none' : 'lax',
+        secure: isProduction,
+      })
+      res.status(200).json({
+        user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      })
+    } catch (error) {
+      next(error)
+    }
+  })
 
   router.post('/register', async (req, res, next) => {
     const parsedBody = registerSchema.safeParse(req.body)

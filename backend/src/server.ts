@@ -6,7 +6,11 @@ import { startServer } from './startup.ts'
 
 const app = createApp({
   frontendOrigin: env.FRONTEND_ORIGIN,
-  authRouter: createAuthRouter({ prisma }),
+  authRouter: createAuthRouter({
+    prisma,
+    jwtSecret: env.JWT_SECRET,
+    isProduction: env.NODE_ENV === 'production',
+  }),
   checkDatabase: async () => {
     await prisma.$queryRaw`SELECT 1`
   },
