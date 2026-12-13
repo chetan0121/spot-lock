@@ -10,14 +10,34 @@ export interface BookingModalProps {
   onBooked: (booking: BookingItem) => void
 }
 
+function clampQuantity(raw: string, maxSeats: number): number {
+  const parsed = Number(raw)
+  if (raw.trim() === '' || Number.isNaN(parsed)) {
+    return 0
+  }
+  return Math.max(0, Math.min(maxSeats, Math.trunc(parsed)))
+}
+
 export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
   const [ticketsInput, setTicketsInput] = useState('1')
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const parsedTickets = Number(ticketsInput)
-  const isValidInteger = Number.isInteger(parsedTickets) && parsedTickets >= 1
+  const isValidInteger =
+    ticketsInput.trim() !== '' && Number.isInteger(parsedTickets) && parsedTickets >= 1
   const previewTotal = isValidInteger ? parsedTickets * event.ticketPrice : 0
+  const numericCurrent = clampQuantity(ticketsInput, event.availableSeats)
+
+  function handleBlur() {
+    setTicketsInput(String(clampQuantity(ticketsInput, event.availableSeats)))
+  }
+
+  function handleStep(delta: number) {
+    setError(null)
+    const next = Math.max(0, Math.min(event.availableSeats, numericCurrent + delta))
+    setTicketsInput(String(next))
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -45,16 +65,19 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="booking-modal-title"
-        className="w-full max-w-md rounded-lg bg-white p-6 shadow-lg"
+        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
       >
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 id="booking-modal-title" className="text-lg font-semibold text-slate-900">
+            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+              {event.eventCode} · {event.category}
+            </p>
+            <h3 id="booking-modal-title" className="mt-1 text-lg font-semibold text-slate-900">
               Book {event.name}
             </h3>
             <p className="mt-1 text-sm text-slate-600">
@@ -64,20 +87,32 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
           </div>
           <button
             type="button"
+            aria-label="Close"
             onClick={onClose}
-            className="rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100"
+            className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
           >
-            Close
+            <svg
+              aria-hidden="true"
+              className="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
           </button>
         </div>
 
         {error && (
-          <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
             {error}
           </p>
         )}
 
-        <form noValidate onSubmit={e => void handleSubmit(e)} className="mt-4 space-y-4">
+        <form noValidate onSubmit={e => void handleSubmit(e)} className="mt-5 space-y-5">
           <div>
             <label
               htmlFor="booking-tickets"
@@ -85,33 +120,58 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
             >
               Ticket Quantity
             </label>
-            <input
-              id="booking-tickets"
-              type="number"
-              min="1"
-              step="1"
-              value={ticketsInput}
-              onChange={e => setTicketsInput(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            />
+            <div className="mt-2 inline-flex w-full items-center rounded-xl border border-slate-300 bg-slate-50 p-1">
+              <button
+                type="button"
+                aria-label="Decrease quantity"
+                disabled={numericCurrent <= 0 || isSubmitting}
+                onClick={() => handleStep(-1)}
+                className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-lg bg-white text-lg font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                −
+              </button>
+              <input
+                id="booking-tickets"
+                type="number"
+                min="0"
+                max={event.availableSeats}
+                step="1"
+                value={ticketsInput}
+                onChange={e => setTicketsInput(e.target.value)}
+                onBlur={handleBlur}
+                className="w-full [appearance:textfield] bg-transparent text-center text-base font-semibold text-slate-900 tabular-nums focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+              <button
+                type="button"
+                aria-label="Increase quantity"
+                disabled={numericCurrent >= event.availableSeats || isSubmitting}
+                onClick={() => handleStep(1)}
+                className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-lg bg-white text-lg font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                +
+              </button>
+            </div>
           </div>
 
-          <p className="text-sm font-medium text-slate-900">
-            Total: <span>{formatPaiseToInr(previewTotal)}</span>
-          </p>
+          <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+            <span className="text-sm font-medium text-slate-600">Total Amount</span>
+            <span className="text-base font-bold text-slate-900 tabular-nums">
+              {formatPaiseToInr(previewTotal)}
+            </span>
+          </div>
 
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+              className="cursor-pointer rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSubmitting ? 'Booking...' : 'Confirm Booking'}
             </button>

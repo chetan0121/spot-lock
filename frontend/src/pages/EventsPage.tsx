@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi, type EventSearchFilters } from '../api/events.ts'
+import { BookingConfirmationModal } from '../components/BookingConfirmationModal.tsx'
 import { BookingModal } from '../components/BookingModal.tsx'
 import { EventCard } from '../components/EventCard.tsx'
 import { EventFilters } from '../components/EventFilters.tsx'
 import type { BookingItem, EventItem } from '../types/index.ts'
-import { formatPaiseToInr } from '../utils/format.ts'
+
+interface ConfirmedBookingState {
+  booking: BookingItem
+  eventName: string
+}
 
 export function EventsPage() {
   const [events, setEvents] = useState<EventItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null)
-  const [bookingNotice, setBookingNotice] = useState<string | null>(null)
+  const [confirmedBooking, setConfirmedBooking] = useState<ConfirmedBookingState | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -43,7 +48,6 @@ export function EventsPage() {
   async function handleSearch(filters: EventSearchFilters) {
     setIsLoading(true)
     setError(null)
-    setBookingNotice(null)
     try {
       const data = await eventsApi.searchEvents(filters)
       setEvents(data)
@@ -57,7 +61,6 @@ export function EventsPage() {
   async function handleReset() {
     setIsLoading(true)
     setError(null)
-    setBookingNotice(null)
     try {
       const data = await eventsApi.listUpcoming()
       setEvents(data)
@@ -69,6 +72,7 @@ export function EventsPage() {
   }
 
   function handleBooked(booking: BookingItem) {
+    const bookedEventName = selectedEvent?.name ?? 'Event'
     setEvents(prev =>
       prev.map(item =>
         item.id === booking.eventId
@@ -76,10 +80,8 @@ export function EventsPage() {
           : item
       )
     )
-    setBookingNotice(
-      `Booking confirmed for ${booking.tickets} ticket(s) (${formatPaiseToInr(booking.totalPrice)}).`
-    )
     setSelectedEvent(null)
+    setConfirmedBooking({ booking, eventName: bookedEventName })
   }
 
   return (
@@ -93,12 +95,6 @@ export function EventsPage() {
         onReset={() => void handleReset()}
         isSearching={isLoading}
       />
-
-      {bookingNotice && (
-        <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-          {bookingNotice}
-        </p>
-      )}
 
       {isLoading && <p className="text-sm text-slate-600">Loading events...</p>}
 
@@ -127,6 +123,14 @@ export function EventsPage() {
           event={selectedEvent}
           onClose={() => setSelectedEvent(null)}
           onBooked={handleBooked}
+        />
+      )}
+
+      {confirmedBooking && (
+        <BookingConfirmationModal
+          booking={confirmedBooking.booking}
+          eventName={confirmedBooking.eventName}
+          onClose={() => setConfirmedBooking(null)}
         />
       )}
     </section>
