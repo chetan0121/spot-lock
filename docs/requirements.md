@@ -30,7 +30,7 @@ Build an event ticket-booking application for users and administrators. It must 
 | POST | `/api/auth/register` | Public | Register a user |
 | POST | `/api/auth/login` | Public | Log in and receive a token |
 | POST | `/api/auth/logout` | Public | Clear the access cookie |
-| GET | `/api/auth/me` | Authenticated | Check session and return current user's `name` |
+| GET | `/api/auth/me` | Authenticated | Check session and return current user's `name` and `role` |
 | POST | `/api/events` | Admin | Create an event |
 | GET | `/api/events` | Authenticated | List upcoming events only |
 | GET | `/api/events/search` | Authenticated | Search/filter across all non-deleted events |
