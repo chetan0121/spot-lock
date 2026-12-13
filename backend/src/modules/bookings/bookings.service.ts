@@ -20,9 +20,13 @@ export async function bookEventTickets({
   void userId
   void tickets
   return prisma.$transaction(async tx => {
+    const now = new Date()
     const event = await tx.event.findUnique({ where: { id: eventId } })
     if (!event) {
       return { ok: false, status: 404, error: 'Event not found' }
+    }
+    if (event.dateTime <= now) {
+      return { ok: false, status: 409, error: 'Event has already started' }
     }
 
     return { ok: true, status: 201, booking: null }
