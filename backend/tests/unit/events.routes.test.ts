@@ -680,4 +680,39 @@ describe('POST /api/events/:id/book', () => {
       .send({ tickets: 2 })
       .expect(404, { error: 'Event not found' })
   })
+
+  it('rejects booking an already-started event with 409 Conflict', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const updateMany = vi.fn()
+    const createBooking = vi.fn()
+    const tx = {
+      event: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: '11111111-1111-4111-8111-111111111111',
+          dateTime: new Date(Date.now() - 60_000),
+          ticketPrice: 50000,
+          availableSeats: 10,
+        }),
+        updateMany,
+      },
+      booking: { create: createBooking },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/events/11111111-1111-4111-8111-111111111111/book')
+      .set('Cookie', `access_token=${token}`)
+      .send({ tickets: 2 })
+      .expect(409, { error: 'Event has already started' })
+
+    expect(updateMany).not.toHaveBeenCalled()
+    expect(createBooking).not.toHaveBeenCalled()
+  })
 })
