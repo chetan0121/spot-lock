@@ -245,4 +245,41 @@ describe('GET /api/events/search', () => {
 
     expect(findManyEvents).not.toHaveBeenCalled()
   })
+
+  it('combines name, venue, category, date range, and price range filters with AND', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const events = [{ id: 'event-1', name: 'Rock Night' }]
+    const findManyEvents = vi.fn().mockResolvedValue(events)
+    const { app } = createTestApp({ findUser, findManyEvents })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .get(
+        '/api/events/search?name=Rock&venue=Arena&category=Music&startDate=2026-12-01T00:00:00%2B05:30&endDate=2026-12-31T23:59:59%2B05:30&minPrice=10000&maxPrice=50000'
+      )
+      .set('Cookie', `access_token=${token}`)
+      .expect(200, { events })
+
+    expect(findManyEvents).toHaveBeenCalledWith({
+      where: {
+        name: { contains: 'Rock', mode: 'insensitive' },
+        venue: { contains: 'Arena', mode: 'insensitive' },
+        category: { equals: 'Music', mode: 'insensitive' },
+        dateTime: {
+          gte: new Date('2026-12-01T00:00:00+05:30'),
+          lte: new Date('2026-12-31T23:59:59+05:30'),
+        },
+        ticketPrice: {
+          gte: 10000,
+          lte: 50000,
+        },
+      },
+      orderBy: { dateTime: 'asc' },
+    })
+  })
 })
