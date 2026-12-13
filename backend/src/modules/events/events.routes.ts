@@ -28,14 +28,27 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
   const router = Router()
   const authenticate = createAuthMiddleware({ prisma, jwtSecret })
 
-  router.post('/', authenticate, requireRole('admin'), (req, res) => {
+  router.post('/', authenticate, requireRole('admin'), async (req, res, next) => {
     const parsedBody = createEventSchema.safeParse(req.body)
     if (!parsedBody.success) {
       res.status(400).json({ error: 'Invalid event details' })
       return
     }
 
-    res.status(201).end()
+    const { totalSeats, ...eventFields } = parsedBody.data
+
+    try {
+      const event = await prisma.event.create({
+        data: {
+          ...eventFields,
+          totalSeats,
+          availableSeats: totalSeats,
+        },
+      })
+      res.status(201).json({ event })
+    } catch (error) {
+      next(error)
+    }
   })
 
   return router
