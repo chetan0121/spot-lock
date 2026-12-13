@@ -17,8 +17,6 @@ export async function bookEventTickets({
   eventId,
   tickets,
 }: BookEventInput): Promise<BookEventResult> {
-  void userId
-  void tickets
   return prisma.$transaction(async tx => {
     const now = new Date()
     const event = await tx.event.findUnique({ where: { id: eventId } })
@@ -43,6 +41,16 @@ export async function bookEventTickets({
       return { ok: false, status: 409, error: 'Not enough seats available' }
     }
 
-    return { ok: true, status: 201, booking: null }
+    const booking = await tx.booking.create({
+      data: {
+        userId,
+        eventId,
+        tickets,
+        totalPrice: event.ticketPrice * tickets,
+        status: 'confirmed',
+      },
+    })
+
+    return { ok: true, status: 201, booking }
   })
 }
