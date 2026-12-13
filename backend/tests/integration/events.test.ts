@@ -224,9 +224,9 @@ describe('events discovery, search, add-seats, and deletion guard', () => {
         availableSeats: 5,
       },
     })
-    const done = await prisma.event.create({
+    const ended = await prisma.event.create({
       data: {
-        eventCode: `SRCH-${prefix}-DONE`,
+        eventCode: `SRCH-${prefix}-ENDED`,
         name: `Indie Retro ${prefix}`,
         venue: 'Delhi Hall',
         category: 'Music',
@@ -237,9 +237,9 @@ describe('events discovery, search, add-seats, and deletion guard', () => {
         availableSeats: 12,
       },
     })
-    createdEventIds.push(available.id, full.id, started.id, done.id)
+    createdEventIds.push(available.id, full.id, started.id, ended.id)
 
-    // GET /api/events returns upcoming events only (excludes started and done)
+    // GET /api/events returns upcoming events only (excludes started and ended)
     const upcomingRes = await request(app)
       .get('/api/events')
       .set('Cookie', userCookie)
@@ -248,17 +248,17 @@ describe('events discovery, search, add-seats, and deletion guard', () => {
     expect(upcomingIds).toContain(available.id)
     expect(upcomingIds).toContain(full.id)
     expect(upcomingIds).not.toContain(started.id)
-    expect(upcomingIds).not.toContain(done.id)
+    expect(upcomingIds).not.toContain(ended.id)
 
-    // Search with AND criteria + multi-select OR status (Full + Done)
+    // Search with AND criteria + multi-select OR status (Full + Ended)
     const searchRes = await request(app)
       .get(
-        `/api/events/search?name=${prefix}&category=music&minPrice=35000&maxPrice=90000&status=Full&status=Done`
+        `/api/events/search?name=${prefix}&category=music&minPrice=35000&maxPrice=90000&status=Full&status=Ended`
       )
       .set('Cookie', userCookie)
       .expect(200)
     const searchIds = searchRes.body.events.map((e: { id: string }) => e.id)
-    expect(searchIds).toEqual([done.id, full.id])
+    expect(searchIds).toEqual([ended.id, full.id])
 
     // Add seats atomically increments both totalSeats and availableSeats
     const addSeatsRes = await request(app)
@@ -274,7 +274,7 @@ describe('events discovery, search, add-seats, and deletion guard', () => {
 
     // Event with no bookings can be deleted
     await request(app)
-      .delete(`/api/events/${done.id}`)
+      .delete(`/api/events/${ended.id}`)
       .set('Origin', origin)
       .set('Cookie', adminCookie)
       .expect(200, { message: 'Event deleted' })

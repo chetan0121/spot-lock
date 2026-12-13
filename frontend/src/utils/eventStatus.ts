@@ -5,7 +5,7 @@ export function deriveEventStatus(event: EventItem, now: Date = new Date()): Eve
   const end = new Date(event.endsAt)
 
   if (now >= end) {
-    return 'Done'
+    return 'Ended'
   }
   if (now >= start) {
     return 'Started'

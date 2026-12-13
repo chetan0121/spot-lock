@@ -19,7 +19,7 @@ export interface AuthUser {
   role: UserRole
 }
 
-export type EventStatus = 'Available' | 'Full' | 'Started' | 'Done'
+export type EventStatus = 'Available' | 'Full' | 'Started' | 'Ended'
 
 export interface EventItem {
   id: string

@@ -10,7 +10,7 @@ For detailed product rules and technical design, see [docs/requirements.md](docs
 
 ### User Capabilities
 - **Authentication:** Register, log in, log out, and persist session state via an `HttpOnly` JWT cookie (`access_token`).
-- **Event Discovery & Search:** Browse upcoming events and search/filter across all non-deleted events by name, venue, category, date range, price range (INR), and multi-select derived status (`Available`, `Full`, `Started`, `Done`).
+- **Event Discovery & Search:** Browse upcoming events and search/filter across all non-deleted events by name, venue, category, date range, price range (INR), and multi-select derived status (`Available`, `Full`, `Started`, `Ended`).
 - **Ticket Booking:** Book one or more tickets for upcoming events with real-time total calculation and atomic seat decrements. Booking is disabled when an event is `Full`, `Started`, or `Done`.
 - **My Bookings & Cancellation:** View personal booking history with booking-time total price snapshots and cancel eligible `confirmed` bookings before the event starts (atomically restoring seats once).
 
@@ -22,7 +22,7 @@ For detailed product rules and technical design, see [docs/requirements.md](docs
 ### Domain Conventions
 - **Currency:** Indian Rupee (INR) stored as integer **paise** (`ticketPrice * tickets`) with no floating-point rounding.
 - **Time Zone:** Event start (`dateTime`) and end (`endsAt`) times are stored and displayed in **IST (`Asia/Kolkata`, UTC+05:30)**.
-- **Derived Statuses:** `Available` (upcoming with seats > 0), `Full` (upcoming with 0 seats), `Started` (start ≤ now < end), `Done` (now ≥ end).
+- **Derived Statuses:** `Available` (upcoming with seats > 0), `Full` (upcoming with 0 seats), `Started` (start ≤ now < end), `Ended` (now ≥ end).
 
 ---
 
@@ -146,7 +146,7 @@ Screenshots of the running application will be placed in `docs/screenshots/` and
 - **GitHub Copilot**
 
 ### How AI Was Used
-- **Planning & Documentation:** Used AI to structure and refine [docs/requirements.md](docs/requirements.md), [docs/architecture.md](docs/architecture.md), and [AGENTS.md](AGENTS.md) from the kata specification.
+- **Planning & Documentation:** Used GitHub Copilot AI to structure and refine [docs/requirements.md](docs/requirements.md), [docs/architecture.md](docs/architecture.md), and [AGENTS.md](AGENTS.md) from the kata specification.
 - **Backend Development:** Used AI to scaffold the Express app factory, Prisma schema/migrations, environment validation, Zod schemas, Argon2/JWT cookie authentication, atomic Prisma booking/cancellation transactions, and unit + PostgreSQL integration tests following Red–Green–Refactor.
 - **Frontend Development:** Used AI to build the React SPA pages, protected/admin route guards, IST/INR formatting utilities, reusable UI components (`Navbar`, `EventCard`, `EventFilters`, `BookingModal`, `AdminEventForm`, `ErrorAlert`), and React Testing Library tests.
 - **QA & Refactoring:** Used AI to audit the codebase against the kata specification, identify missing deliverables, and review test coverage and SOLID/Clean Code improvements.

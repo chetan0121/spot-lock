@@ -36,7 +36,7 @@ function buildEvent(overrides: Partial<EventItem> = {}): EventItem {
 describe('deriveEventStatus', () => {
   const now = new Date('2026-12-20T10:00:00.000Z')
 
-  it('derives Available, Full, Started, and Done from dates and seats', () => {
+  it('derives Available, Full, Started, and Ended from dates and seats', () => {
     expect(deriveEventStatus(buildEvent({ availableSeats: 10 }), now)).toBe('Available')
     expect(deriveEventStatus(buildEvent({ availableSeats: 0 }), now)).toBe('Full')
     expect(
@@ -56,7 +56,7 @@ describe('deriveEventStatus', () => {
         }),
         now
       )
-    ).toBe('Done')
+    ).toBe('Ended')
   })
 })
 

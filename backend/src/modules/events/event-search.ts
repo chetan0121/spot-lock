@@ -21,7 +21,7 @@ export const eventCategorySchema = z
   .transform(value => categoryByLowerCase.get(value.toLowerCase()) ?? value)
   .pipe(z.enum(EVENT_CATEGORIES))
 
-const eventStatusSchema = z.enum(['Available', 'Full', 'Started', 'Done'])
+const eventStatusSchema = z.enum(['Available', 'Full', 'Started', 'Ended'])
 
 export type EventStatus = z.infer<typeof eventStatusSchema>
 
@@ -60,7 +60,7 @@ const statusConditions: Record<EventStatus, (now: Date) => Prisma.EventWhereInpu
   Available: now => ({ dateTime: { gt: now }, availableSeats: { gt: 0 } }),
   Full: now => ({ dateTime: { gt: now }, availableSeats: 0 }),
   Started: now => ({ dateTime: { lte: now }, endsAt: { gt: now } }),
-  Done: now => ({ endsAt: { lte: now } }),
+  Ended: now => ({ endsAt: { lte: now } }),
 }
 
 export function buildEventSearchWhere(

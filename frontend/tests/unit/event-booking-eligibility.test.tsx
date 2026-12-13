@@ -20,7 +20,7 @@ function buildEvent(overrides: Partial<EventItem> = {}): EventItem {
 }
 
 describe('EventCard booking eligibility', () => {
-  it('enables Book Tickets only for Available events and disables for Full, Started, and Done', () => {
+  it('enables Book Tickets only for Available events and disables for Full, Started, and Ended', () => {
     const onBookClick = vi.fn()
 
     const { rerender } = render(<EventCard event={buildEvent()} onBookClick={onBookClick} />)

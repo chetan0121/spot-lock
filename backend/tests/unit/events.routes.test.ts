@@ -355,7 +355,7 @@ describe('GET /api/events/search', () => {
 
     await request(app)
       .get(
-        '/api/events/search?name=Rock&status=Available&status=Started&status=Done&status=Full'
+        '/api/events/search?name=Rock&status=Available&status=Started&status=Ended&status=Full'
       )
       .set('Cookie', `access_token=${token}`)
       .expect(200, { events })

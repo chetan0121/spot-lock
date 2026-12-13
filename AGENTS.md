@@ -77,5 +77,5 @@ Follow one Red-Green-Refactor cycle at a time.
 - **API & Product Conventions (for Frontend & Backend):**
   - Status codes: `400` invalid input, `404` missing resource, `409` state/capacity conflict.
   - Currency is INR in integer **paise**; event `dateTime` and `endsAt` are in **IST (`Asia/Kolkata`)** with no user/admin timezone switching.
-  - Event statuses are derived (`Available`, `Full`, `Started`, `Done`); event cancellation is out of scope (only booking cancellation exists).
+  - Event statuses are derived (`Available`, `Full`, `Started`, `Ended`); event cancellation is out of scope (only booking cancellation exists).
   - `GET /api/auth/me` currently returns `{ user: { name } }` only — ask the user before changing it if frontend reload needs `role`.

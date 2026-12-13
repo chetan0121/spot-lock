@@ -8,7 +8,7 @@ export interface EventFiltersProps {
   isSearching?: boolean
 }
 
-const ALL_STATUSES: EventStatus[] = ['Available', 'Full', 'Started', 'Done']
+const ALL_STATUSES: EventStatus[] = ['Available', 'Full', 'Started', 'Ended']
 
 export function EventFilters({ onSearch, onReset, isSearching = false }: EventFiltersProps) {
   const [isExpanded, setIsExpanded] = useState(false)

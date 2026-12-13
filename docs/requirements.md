@@ -12,7 +12,7 @@ Build an event ticket-booking application for users and administrators. It must 
 
 - Register and log in.
 - Browse upcoming events.
-- Search/filter across all non-deleted events by name, venue, category, date range, price range, and multi-select status checkboxes (`Available`, `Full`, `Started`, `Done`). Multiple selected statuses combine with OR logic; other search criteria combine with AND logic; no selected status applies no status restriction.
+- Search/filter across all non-deleted events by name, venue, category, date range, price range, and multi-select status checkboxes (`Available`, `Full`, `Started`, `Ended`). Multiple selected statuses combine with OR logic; other search criteria combine with AND logic; no selected status applies no status restriction.
 - Choose a ticket quantity and book an event. Disable the Book button when the event is sold out or has already started.
 - View personal bookings.
 - Cancel an eligible booking.
@@ -77,7 +77,7 @@ The `tickets` and `seats` values must be positive whole numbers. Booking validat
 - Ticket price (integer paise, INR)
 - Total seats
 - Available seats
-- Derived event statuses: `Available` (upcoming with seats available), `Full` (upcoming with zero seats available), `Started` (event has started), and `Done` (event has ended). Event cancellation is out of scope.
+- Derived event statuses: `Available` (upcoming with seats available), `Full` (upcoming with zero seats available), `Started` (event has started), and `Ended` (event has ended). Event cancellation is out of scope.
 
 **Booking**
 - ID
@@ -99,8 +99,8 @@ Use database foreign keys for the user and event relationships. Store the bookin
 - Updating an event to another event's code is rejected.
 - Updating an event while retaining its own existing code is allowed.
 - Only admins can create, update, delete, or add seats.
-- Event discovery (`GET /api/events`) returns upcoming events only; `GET /api/events/search` searches all non-deleted events (`Available`, `Full`, `Started`, `Done`).
-- Event search supports name, venue, category, date range, price range, and multi-select status (`Available`, `Full`, `Started`, `Done`). Multiple selected statuses use OR logic; other criteria use AND logic; empty status selection applies no status filter.
+- Event discovery (`GET /api/events`) returns upcoming events only; `GET /api/events/search` searches all non-deleted events (`Available`, `Full`, `Started`, `Ended`).
+- Event search supports name, venue, category, date range, price range, and multi-select status (`Available`, `Full`, `Started`, `Ended`). Multiple selected statuses use OR logic; other criteria use AND logic; empty status selection applies no status filter.
 - `PUT /api/events/:id` must not modify `totalSeats` or `availableSeats`; `POST /api/events/:id/add-seats` is exclusively responsible for increasing capacity (incrementing both `totalSeats` and `availableSeats` atomically). Capacity reduction is out of scope.
 - HTTP status conventions: `400 Bad Request` for invalid input (malformed UUIDs, non-positive quantities); `404 Not Found` when an event or booking does not exist; `409 Conflict` for valid requests that conflict with current resource state (insufficient seats, already-started events, already-cancelled bookings, duplicate codes, or deleting events with bookings).
 

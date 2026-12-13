@@ -62,9 +62,9 @@ describe('EventsPage search and filters', () => {
     expect(screen.getByLabelText('Available')).toBeChecked()
     expect(screen.getByLabelText('Full')).toBeChecked()
     expect(screen.getByLabelText('Started')).toBeChecked()
-    expect(screen.getByLabelText('Done')).toBeChecked()
+    expect(screen.getByLabelText('Ended')).toBeChecked()
     await user.click(screen.getByLabelText('Started'))
-    await user.click(screen.getByLabelText('Done'))
+    await user.click(screen.getByLabelText('Ended'))
 
     await user.type(screen.getByLabelText(/event name/i), 'Jazz')
     await user.type(screen.getByLabelText(/venue/i), 'Mumbai')
