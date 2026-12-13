@@ -724,6 +724,28 @@ describe('DELETE /api/events/:id', () => {
     expect(countBookings).toHaveBeenCalledWith({ where: { eventId } })
     expect(deleteEvent).not.toHaveBeenCalled()
   })
+
+  it('returns 409 when a concurrent booking causes a foreign-key conflict on delete', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const eventId = '11111111-1111-4111-8111-111111111111'
+    const countBookings = vi.fn().mockResolvedValue(0)
+    const fkError = Object.assign(new Error('foreign key constraint'), { code: 'P2003' })
+    const deleteEvent = vi.fn().mockRejectedValue(fkError)
+    const { app, forwardedErrors } = createTestApp({ findUser, countBookings, deleteEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set('Cookie', `access_token=${token}`)
+      .expect(409, { error: 'Cannot delete an event with existing bookings' })
+
+    expect(forwardedErrors).toHaveLength(0)
+  })
 })
 
 describe('POST /api/events/:id/add-seats', () => {
