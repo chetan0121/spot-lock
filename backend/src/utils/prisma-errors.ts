@@ -9,3 +9,7 @@ export function isUniqueConstraintError(error: unknown): boolean {
 export function isRecordNotFoundError(error: unknown): boolean {
   return hasPrismaErrorCode(error, 'P2025')
 }
+
+export function isForeignKeyConstraintError(error: unknown): boolean {
+  return hasPrismaErrorCode(error, 'P2003')
+}

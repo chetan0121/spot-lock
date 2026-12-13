@@ -1,5 +1,9 @@
 import type { PrismaClient } from '../../generated/prisma/client.ts'
-import { isRecordNotFoundError, isUniqueConstraintError } from '../../utils/prisma-errors.ts'
+import {
+  isForeignKeyConstraintError,
+  isRecordNotFoundError,
+  isUniqueConstraintError,
+} from '../../utils/prisma-errors.ts'
 import { buildEventSearchWhere, type SearchEventsQuery } from './event-search.ts'
 
 export type EventDetailsInput = {
@@ -102,6 +106,9 @@ export async function deleteEvent(
   } catch (error) {
     if (isRecordNotFoundError(error)) {
       return { ok: false, status: 404, error: 'Event not found' }
+    }
+    if (isForeignKeyConstraintError(error)) {
+      return { ok: false, status: 409, error: 'Cannot delete an event with existing bookings' }
     }
     throw error
   }
