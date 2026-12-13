@@ -1,9 +1,10 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import type { Prisma, PrismaClient } from '../../generated/prisma/client.ts'
+import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 import { requireRole } from '../../middlewares/role.middleware.ts'
 import { isUniqueConstraintError } from '../../utils/prisma-errors.ts'
+import { buildEventSearchWhere, searchEventsQuerySchema } from './event-search.ts'
 
 const createEventSchema = z
   .object({
@@ -19,40 +20,6 @@ const createEventSchema = z
   .refine(data => data.endsAt > data.dateTime, {
     message: 'endsAt must be after dateTime',
   })
-
-const eventStatusSchema = z.enum(['Available', 'Full', 'Started', 'Done'])
-
-const searchEventsQuerySchema = z
-  .object({
-    name: z.string().trim().min(1).optional(),
-    venue: z.string().trim().min(1).optional(),
-    category: z.string().trim().min(1).optional(),
-    startDate: z.coerce.date().optional(),
-    endDate: z.coerce.date().optional(),
-    minPrice: z.coerce.number().int().min(0).optional(),
-    maxPrice: z.coerce.number().int().min(0).optional(),
-    status: z
-      .union([eventStatusSchema, z.array(eventStatusSchema)])
-      .optional()
-      .transform(val => (val === undefined ? undefined : Array.isArray(val) ? val : [val])),
-  })
-  .refine(
-    data => data.minPrice === undefined || data.maxPrice === undefined || data.minPrice <= data.maxPrice,
-    { message: 'minPrice cannot exceed maxPrice' }
-  )
-  .refine(
-    data => data.startDate === undefined || data.endDate === undefined || data.startDate <= data.endDate,
-    { message: 'startDate cannot be after endDate' }
-  )
-
-type EventStatus = z.infer<typeof eventStatusSchema>
-
-const statusConditions: Record<EventStatus, (now: Date) => Prisma.EventWhereInput> = {
-  Available: now => ({ dateTime: { gt: now }, availableSeats: { gt: 0 } }),
-  Full: now => ({ dateTime: { gt: now }, availableSeats: 0 }),
-  Started: now => ({ dateTime: { lte: now }, endsAt: { gt: now } }),
-  Done: now => ({ endsAt: { lte: now } }),
-}
 
 export type EventsRouterDependencies = {
   prisma: PrismaClient
@@ -82,39 +49,9 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
       return
     }
 
-    const { name, venue, category, startDate, endDate, minPrice, maxPrice, status } =
-      parsedQuery.data
-    const where: Prisma.EventWhereInput = {}
-    const now = new Date()
-
-    if (name) {
-      where.name = { contains: name, mode: 'insensitive' }
-    }
-    if (venue) {
-      where.venue = { contains: venue, mode: 'insensitive' }
-    }
-    if (category) {
-      where.category = { equals: category, mode: 'insensitive' }
-    }
-    if (startDate || endDate) {
-      where.dateTime = {
-        ...(startDate ? { gte: startDate } : {}),
-        ...(endDate ? { lte: endDate } : {}),
-      }
-    }
-    if (minPrice !== undefined || maxPrice !== undefined) {
-      where.ticketPrice = {
-        ...(minPrice !== undefined ? { gte: minPrice } : {}),
-        ...(maxPrice !== undefined ? { lte: maxPrice } : {}),
-      }
-    }
-    if (status && status.length > 0) {
-      where.OR = status.map(item => statusConditions[item](now))
-    }
-
     try {
       const events = await prisma.event.findMany({
-        where,
+        where: buildEventSearchWhere(parsedQuery.data),
         orderBy: { dateTime: 'asc' },
       })
       res.status(200).json({ events })
