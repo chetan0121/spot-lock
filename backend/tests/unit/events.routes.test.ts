@@ -96,4 +96,58 @@ describe('POST /api/events', () => {
 
     expect(createEvent).not.toHaveBeenCalled()
   })
+
+  it('creates an event with availableSeats equal to totalSeats and returns 201', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const createdEvent = {
+      id: 'event-1',
+      eventCode: 'EVT-001',
+      name: 'Tech Conf',
+      venue: 'Auditorium',
+      category: 'Conference',
+      dateTime: '2026-12-20T12:30:00.000Z',
+      endsAt: '2026-12-20T14:30:00.000Z',
+      ticketPrice: 50000,
+      totalSeats: 100,
+      availableSeats: 100,
+      isCancelled: false,
+    }
+    const createEvent = vi.fn().mockResolvedValue(createdEvent)
+    const { app } = createTestApp({ findUser, createEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/events')
+      .set('Cookie', `access_token=${token}`)
+      .send({
+        eventCode: ' EVT-001 ',
+        name: ' Tech Conf ',
+        venue: ' Auditorium ',
+        category: ' Conference ',
+        dateTime: '2026-12-20T18:00:00+05:30',
+        endsAt: '2026-12-20T20:00:00+05:30',
+        ticketPrice: 50000,
+        totalSeats: 100,
+      })
+      .expect(201, { event: createdEvent })
+
+    expect(createEvent).toHaveBeenCalledWith({
+      data: {
+        eventCode: 'EVT-001',
+        name: 'Tech Conf',
+        venue: 'Auditorium',
+        category: 'Conference',
+        dateTime: new Date('2026-12-20T18:00:00+05:30'),
+        endsAt: new Date('2026-12-20T20:00:00+05:30'),
+        ticketPrice: 50000,
+        totalSeats: 100,
+        availableSeats: 100,
+      },
+    })
+  })
 })
