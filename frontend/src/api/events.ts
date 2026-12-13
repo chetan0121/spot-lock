@@ -74,9 +74,10 @@ export const eventsApi = {
   async deleteEvent(eventId: string): Promise<void> {
     await apiClient.delete(`/events/${eventId}`)
   },
-  async addSeats(_eventId: string, _seats: number): Promise<EventItem> {
-    void _eventId
-    void _seats
-    throw new Error('Not implemented')
+  async addSeats(eventId: string, seats: number): Promise<EventItem> {
+    const response = await apiClient.post<EventResponse>(`/events/${eventId}/add-seats`, {
+      seats,
+    })
+    return response.data.event
   },
 }

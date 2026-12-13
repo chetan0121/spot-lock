@@ -38,6 +38,7 @@ export function AdminPage() {
   const [endsAtInput, setEndsAtInput] = useState('')
   const [priceRupees, setPriceRupees] = useState('')
   const [totalSeats, setTotalSeats] = useState('')
+  const [seatsToAdd, setSeatsToAdd] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
@@ -165,6 +166,24 @@ export function AdminPage() {
       setEvents(prev => prev.filter(item => item.id !== eventId))
     } catch (err) {
       setError(getApiErrorMessage(err, 'Unable to delete event'))
+    }
+  }
+
+  async function handleAddSeats(eventId: string) {
+    setError(null)
+    const raw = seatsToAdd[eventId] ?? ''
+    const seats = Number(raw)
+    if (!Number.isInteger(seats) || seats < 1) {
+      setError('Seats to add must be a whole number of at least 1')
+      return
+    }
+
+    try {
+      const updated = await eventsApi.addSeats(eventId, seats)
+      setEvents(prev => prev.map(item => (item.id === eventId ? updated : item)))
+      setSeatsToAdd(prev => ({ ...prev, [eventId]: '' }))
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to add seats'))
     }
   }
 
@@ -344,6 +363,28 @@ export function AdminPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <label className="sr-only" htmlFor={`add-seats-${event.id}`}>
+                  Seats to add for {event.name}
+                </label>
+                <input
+                  id={`add-seats-${event.id}`}
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="Seats"
+                  value={seatsToAdd[event.id] ?? ''}
+                  onChange={e =>
+                    setSeatsToAdd(prev => ({ ...prev, [event.id]: e.target.value }))
+                  }
+                  className="w-20 rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleAddSeats(event.id)}
+                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  Add Seats
+                </button>
                 <button
                   type="button"
                   onClick={() => startEdit(event)}
