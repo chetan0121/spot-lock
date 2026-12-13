@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../api/client.ts'
+import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import { useAuth } from '../context/AuthContext.tsx'
 
 interface LoginLocationState {
@@ -48,11 +49,7 @@ export function LoginPage() {
         </p>
       )}
 
-      {error && (
-        <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       <form noValidate onSubmit={e => void handleSubmit(e)} className="mt-4 space-y-4">
         <div>

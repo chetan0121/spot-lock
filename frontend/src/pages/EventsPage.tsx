@@ -3,6 +3,7 @@ import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi, type EventSearchFilters } from '../api/events.ts'
 import { BookingConfirmationModal } from '../components/BookingConfirmationModal.tsx'
 import { BookingModal } from '../components/BookingModal.tsx'
+import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import { EventCard } from '../components/EventCard.tsx'
 import { EventFilters } from '../components/EventFilters.tsx'
 import type { BookingItem, EventItem } from '../types/index.ts'
@@ -98,11 +99,7 @@ export function EventsPage() {
 
       {isLoading && <p className="text-sm text-slate-600">Loading events...</p>}
 
-      {error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       {!isLoading && !error && events.length === 0 && (
         <p className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">

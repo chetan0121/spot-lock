@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi, type CreateEventPayload, type UpdateEventPayload } from '../api/events.ts'
 import { AdminEventForm } from '../components/AdminEventForm.tsx'
+import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import type { EventItem } from '../types/index.ts'
 import { deriveEventStatus } from '../utils/eventStatus.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
@@ -92,11 +93,7 @@ export function AdminPage() {
     <section className="space-y-6">
       <h2 className="text-xl font-semibold text-slate-900">Admin Events</h2>
 
-      {error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       <AdminEventForm
         key={editingEvent?.id ?? 'new'}

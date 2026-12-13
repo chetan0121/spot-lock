@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../api/client.ts'
+import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import { useAuth } from '../context/AuthContext.tsx'
 
 export function RegisterPage() {
@@ -44,11 +45,7 @@ export function RegisterPage() {
     <section className="mx-auto max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
       <h2 className="text-lg font-semibold text-slate-900">Create account</h2>
 
-      {error && (
-        <p role="alert" className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       <form noValidate onSubmit={e => void handleSubmit(e)} className="mt-4 space-y-4">
         <div>

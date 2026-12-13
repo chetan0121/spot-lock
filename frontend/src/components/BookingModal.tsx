@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { bookingsApi } from '../api/bookings.ts'
 import { getApiErrorMessage } from '../api/client.ts'
+import { ErrorAlert } from './ErrorAlert.tsx'
 import type { BookingItem, EventItem } from '../types/index.ts'
 import { formatPaiseToInr } from '../utils/format.ts'
 
@@ -107,9 +108,9 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
         </div>
 
         {error && (
-          <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </p>
+          <div className="mt-4">
+            <ErrorAlert message={error} onDismiss={() => setError(null)} />
+          </div>
         )}
 
         <form noValidate onSubmit={e => void handleSubmit(e)} className="mt-5 space-y-5">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { bookingsApi } from '../api/bookings.ts'
 import { getApiErrorMessage } from '../api/client.ts'
+import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import type { BookingItem } from '../types/index.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
 
@@ -64,11 +65,7 @@ export function MyBookingsPage() {
 
       {isLoading && <p className="text-sm text-slate-600">Loading bookings...</p>}
 
-      {error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
       {!isLoading && !error && bookings.length === 0 && (
         <p className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
