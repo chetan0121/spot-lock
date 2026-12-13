@@ -125,4 +125,37 @@ describe('POST /api/bookings/:id/cancel', () => {
       .set('Cookie', `access_token=${token}`)
       .expect(404, { error: 'Booking not found' })
   })
+
+  it('rejects cancelling another user booking with 403 Forbidden', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const updateMany = vi.fn()
+    const tx = {
+      booking: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: '11111111-1111-4111-8111-111111111111',
+          userId: 'other-user',
+          eventId: 'event-1',
+          tickets: 2,
+          status: 'confirmed',
+          event: { dateTime: new Date(Date.now() + 3_600_000) },
+        }),
+        updateMany,
+      },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/bookings/11111111-1111-4111-8111-111111111111/cancel')
+      .set('Cookie', `access_token=${token}`)
+      .expect(403, { error: 'Forbidden' })
+
+    expect(updateMany).not.toHaveBeenCalled()
+  })
 })
