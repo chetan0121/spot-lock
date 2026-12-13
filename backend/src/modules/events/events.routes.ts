@@ -29,6 +29,10 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
   const router = Router()
   const authenticate = createAuthMiddleware({ prisma, jwtSecret })
 
+  router.get('/', authenticate, (_req, res) => {
+    res.status(200).json({ events: [] })
+  })
+
   router.post('/', authenticate, requireRole('admin'), async (req, res, next) => {
     const parsedBody = createEventSchema.safeParse(req.body)
     if (!parsedBody.success) {
