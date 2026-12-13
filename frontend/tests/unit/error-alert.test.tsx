@@ -8,7 +8,12 @@ describe('ErrorAlert', () => {
     const user = userEvent.setup()
     const onDismiss = vi.fn()
 
-    render(<ErrorAlert message="Cannot delete an event with existing bookings" onDismiss={onDismiss} />)
+    render(
+      <ErrorAlert
+        message="Cannot delete an event with existing bookings"
+        onDismiss={onDismiss}
+      />
+    )
 
     const alert = screen.getByRole('alert')
     expect(alert).toHaveTextContent('Cannot delete an event with existing bookings')
