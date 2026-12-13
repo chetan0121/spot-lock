@@ -4,6 +4,7 @@ import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 import { requireRole } from '../../middlewares/role.middleware.ts'
 import { bookEventTickets } from '../bookings/bookings.service.ts'
+import { MAX_TICKETS_PER_BOOKING } from './event-limits.ts'
 import { eventCategorySchema, searchEventsQuerySchema } from './event-search.ts'
 import {
   addEventSeats,
@@ -51,7 +52,7 @@ const addSeatsSchema = z.object({
 })
 
 const bookEventSchema = z.object({
-  tickets: z.number().int().min(1),
+  tickets: z.number().int().min(1).max(MAX_TICKETS_PER_BOOKING),
 })
 
 export type EventsRouterDependencies = {

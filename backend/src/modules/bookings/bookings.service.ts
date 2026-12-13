@@ -1,4 +1,5 @@
 import type { PrismaClient } from '../../generated/prisma/client.ts'
+import { MAX_BOOKING_TOTAL_PAISE } from '../events/event-limits.ts'
 
 /** Lists all bookings belonging to the given user, newest first. */
 export async function listUserBookings(prisma: PrismaClient, userId: string) {
@@ -48,6 +49,11 @@ export async function bookEventTickets({
       return { ok: false, status: 409, error: 'Event has already started' }
     }
 
+    const totalPrice = event.ticketPrice * tickets
+    if (!Number.isSafeInteger(totalPrice) || totalPrice > MAX_BOOKING_TOTAL_PAISE) {
+      return { ok: false, status: 409, error: 'Booking total exceeds maximum allowed amount' }
+    }
+
     const updated = await tx.event.updateMany({
       where: {
         id: eventId,
@@ -67,7 +73,7 @@ export async function bookEventTickets({
         userId,
         eventId,
         tickets,
-        totalPrice: event.ticketPrice * tickets,
+        totalPrice,
         status: 'confirmed',
       },
     })
