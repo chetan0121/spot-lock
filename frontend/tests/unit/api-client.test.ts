@@ -28,4 +28,27 @@ describe('getApiErrorMessage', () => {
     )
     expect(getApiErrorMessage('unexpected')).toBe('Something went wrong')
   })
+
+  it('maps HTTP status codes to clear messages when backend error body is missing', () => {
+    const makeStatusError = (status: number) =>
+      new AxiosError('Error', 'ERR_BAD_REQUEST', undefined, undefined, {
+        data: {},
+        status,
+        statusText: 'Error',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      })
+
+    expect(getApiErrorMessage(makeStatusError(400))).toMatch(/invalid request/i)
+    expect(getApiErrorMessage(makeStatusError(401))).toMatch(/sign in/i)
+    expect(getApiErrorMessage(makeStatusError(403))).toMatch(/permission/i)
+    expect(getApiErrorMessage(makeStatusError(404))).toMatch(/not found/i)
+    expect(getApiErrorMessage(makeStatusError(409))).toMatch(/conflict/i)
+    expect(getApiErrorMessage(makeStatusError(500))).toMatch(/server error/i)
+  })
+
+  it('returns connection message when AxiosError has no response', () => {
+    const networkError = new AxiosError('Network Error', 'ERR_NETWORK')
+    expect(getApiErrorMessage(networkError)).toMatch(/unable to reach the server/i)
+  })
 })
