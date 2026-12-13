@@ -282,4 +282,35 @@ describe('GET /api/events/search', () => {
       orderBy: { dateTime: 'asc' },
     })
   })
+
+  it('combines multi-select status filters with OR alongside other AND criteria', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const events = [{ id: 'event-1', name: 'Rock Night' }]
+    const findManyEvents = vi.fn().mockResolvedValue(events)
+    const { app } = createTestApp({ findUser, findManyEvents })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .get('/api/events/search?name=Rock&status=Available&status=Started&status=Done&status=Full')
+      .set('Cookie', `access_token=${token}`)
+      .expect(200, { events })
+
+    expect(findManyEvents).toHaveBeenCalledWith({
+      where: {
+        name: { contains: 'Rock', mode: 'insensitive' },
+        OR: [
+          { dateTime: { gt: expect.any(Date) }, availableSeats: { gt: 0 } },
+          { dateTime: { lte: expect.any(Date) }, endsAt: { gt: expect.any(Date) } },
+          { endsAt: { lte: expect.any(Date) } },
+          { dateTime: { gt: expect.any(Date) }, availableSeats: 0 },
+        ],
+      },
+      orderBy: { dateTime: 'asc' },
+    })
+  })
 })
