@@ -128,4 +128,41 @@ describe('EventsPage search and filters', () => {
       expect(apiClient.get).toHaveBeenNthCalledWith(4, '/events/search')
     })
   })
+
+  it('validates date/price ranges and shows Status: Any when no statuses are selected', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [buildEvent()] } })
+
+    render(<EventsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText('React Summit India')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /filters/i }))
+    await user.type(screen.getByLabelText(/from date/i), '2026-12-25')
+    await user.type(screen.getByLabelText(/to date/i), '2026-12-20')
+    await user.click(screen.getByRole('button', { name: /search/i }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/from date cannot be after to date/i)
+    expect(apiClient.get).toHaveBeenCalledTimes(1)
+
+    await user.clear(screen.getByLabelText(/from date/i))
+    await user.clear(screen.getByLabelText(/to date/i))
+    await user.type(screen.getByLabelText(/min price/i), '1000')
+    await user.type(screen.getByLabelText(/max price/i), '500')
+    await user.click(screen.getByRole('button', { name: /search/i }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/min price cannot exceed max price/i)
+    expect(apiClient.get).toHaveBeenCalledTimes(1)
+
+    await user.clear(screen.getByLabelText(/min price/i))
+    await user.clear(screen.getByLabelText(/max price/i))
+    await user.click(screen.getByRole('button', { name: /status:/i }))
+    await user.click(screen.getByLabelText('Available'))
+    await user.click(screen.getByLabelText('Full'))
+    await user.click(screen.getByLabelText('Started'))
+    await user.click(screen.getByLabelText('Ended'))
+    expect(screen.getByRole('button', { name: /status: any/i })).toBeInTheDocument()
+  })
 })
