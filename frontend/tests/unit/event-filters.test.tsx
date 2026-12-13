@@ -77,4 +77,43 @@ describe('EventsPage search and filters', () => {
     })
     expect(apiClient.get).toHaveBeenNthCalledWith(3, '/events')
   })
+
+  it('supports date range filters, status deselection, and empty search', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get)
+      .mockResolvedValueOnce({ data: { events: [buildEvent()] } })
+      .mockResolvedValueOnce({ data: { events: [] } })
+      .mockResolvedValueOnce({ data: { events: [buildEvent()] } })
+
+    render(<EventsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText('React Summit India')).toBeInTheDocument()
+    })
+
+    await user.type(screen.getByLabelText(/from date/i), '2026-12-20')
+    await user.type(screen.getByLabelText(/to date/i), '2026-12-21')
+    await user.click(screen.getByLabelText('Available'))
+    await user.click(screen.getByLabelText('Available'))
+    await user.click(screen.getByRole('button', { name: /search/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/no events found/i)).toBeInTheDocument()
+    })
+
+    expect(apiClient.get).toHaveBeenNthCalledWith(
+      2,
+      '/events/search?startDate=2026-12-20T00%3A00%3A00%2B05%3A30&endDate=2026-12-21T23%3A59%3A59.999%2B05%3A30'
+    )
+
+    await user.click(screen.getByRole('button', { name: /reset/i }))
+    await waitFor(() => {
+      expect(screen.getByText('React Summit India')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /search/i }))
+    await waitFor(() => {
+      expect(apiClient.get).toHaveBeenNthCalledWith(4, '/events/search')
+    })
+  })
 })

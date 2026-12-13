@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { AxiosError, AxiosHeaders } from 'axios'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../src/api/client.ts'
@@ -82,5 +83,43 @@ describe('Login, Navbar, and route guards', () => {
       { timeout: 3000 }
     )
     expect(apiClient.post).toHaveBeenCalledWith('/auth/logout')
+  })
+
+  it('validates required login fields and shows 401 API error on bad credentials', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error('Unauthorized'))
+    const authError = new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', undefined, undefined, {
+      data: { error: 'Invalid email or password' },
+      status: 401,
+      statusText: 'Unauthorized',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    })
+    vi.mocked(apiClient.post).mockRejectedValueOnce(authError)
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <App />
+      </MemoryRouter>
+    )
+
+    await waitFor(
+      () => {
+        expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument()
+      },
+      { timeout: 3000 }
+    )
+
+    await user.click(screen.getByRole('button', { name: /sign in/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Email and password are required')
+    expect(apiClient.post).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText(/email/i), 'ada@example.com')
+    await user.type(screen.getByLabelText(/password/i), 'wrong-pass')
+    await user.click(screen.getByRole('button', { name: /sign in/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Invalid email or password')
+    })
   })
 })

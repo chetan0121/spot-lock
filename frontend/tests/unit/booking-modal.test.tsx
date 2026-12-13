@@ -110,4 +110,28 @@ describe('Ticket booking flow', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('Insufficient seats available')
     })
   })
+
+  it('rejects zero/invalid ticket quantity and closes modal on Cancel', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [buildEvent()] } })
+
+    render(<EventsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
+    })
+
+    await user.click(screen.getByRole('button', { name: /book tickets/i }))
+    const quantityInput = screen.getByLabelText(/ticket quantity/i)
+
+    await user.clear(quantityInput)
+    await user.type(quantityInput, '0')
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/whole number of at least 1/i)
+    expect(apiClient.post).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: /cancel/i }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })
