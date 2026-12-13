@@ -80,7 +80,7 @@ describe('EventsPage upcoming list', () => {
     expect(screen.getByText(/TECH-101/)).toBeInTheDocument()
     expect(screen.getByText(/Bengaluru Hall/)).toBeInTheDocument()
     expect(screen.getByText(/₹499.00/)).toBeInTheDocument()
-    expect(screen.getByText(/42 \/ 100 seats/i)).toBeInTheDocument()
+    expect(screen.getByText(/42 \/ 100 seats left/i)).toBeInTheDocument()
   })
 
   it('renders empty state when no upcoming events exist', async () => {

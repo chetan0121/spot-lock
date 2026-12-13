@@ -168,8 +168,9 @@ describe('AdminPage event management', () => {
     render(<AdminPage />)
 
     await waitFor(() => {
-      expect(screen.getByText(/42 \/ 100 seats/i)).toBeInTheDocument()
+      expect(screen.getByText(/42 \/ 100 seats left/i)).toBeInTheDocument()
     })
+    expect(screen.getByText(/20 Dec 2099, 6:00 pm – 20 Dec 2099, 9:00 pm/i)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /add seats/i }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -194,11 +195,16 @@ describe('AdminPage event management', () => {
     await user.click(screen.getByRole('button', { name: /add seats/i }))
     const reopenedInput = screen.getByLabelText(/seats to add/i)
     await user.clear(reopenedInput)
+    await user.type(reopenedInput, '99999999')
+    await user.tab()
+    expect(reopenedInput).toHaveValue(9999900)
+
+    await user.clear(reopenedInput)
     await user.type(reopenedInput, '25')
     await user.click(screen.getByRole('button', { name: /confirm add seats/i }))
 
     await waitFor(() => {
-      expect(screen.getByText(/67 \/ 125 seats/i)).toBeInTheDocument()
+      expect(screen.getByText(/67 \/ 125 seats left/i)).toBeInTheDocument()
     })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(apiClient.post).toHaveBeenCalledWith('/events/evt-1/add-seats', { seats: 25 })
