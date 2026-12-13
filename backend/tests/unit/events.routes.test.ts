@@ -485,3 +485,25 @@ describe('PUT /api/events/:id', () => {
     expect(forwardedErrors).toHaveLength(0)
   })
 })
+
+describe('DELETE /api/events/:id', () => {
+  it('deletes an existing event for admin and returns 200', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const eventId = '11111111-1111-4111-8111-111111111111'
+    const deleteEvent = vi.fn().mockResolvedValue({ id: eventId })
+    const { app } = createTestApp({ findUser, deleteEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set('Cookie', `access_token=${token}`)
+      .expect(200, { message: 'Event deleted' })
+
+    expect(deleteEvent).toHaveBeenCalledWith({ where: { id: eventId } })
+  })
+})
