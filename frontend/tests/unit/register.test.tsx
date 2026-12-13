@@ -91,5 +91,8 @@ describe('RegisterPage', () => {
         'An account with this email already exists'
       )
     })
+
+    await user.click(screen.getByRole('button', { name: /dismiss error/i }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

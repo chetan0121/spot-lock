@@ -152,5 +152,8 @@ describe('MyBookingsPage list', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Cannot cancel after event start')
     })
+
+    await user.click(screen.getByRole('button', { name: /dismiss error/i }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

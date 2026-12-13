@@ -175,6 +175,9 @@ describe('Ticket booking flow', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Insufficient seats available')
     })
+
+    await user.click(screen.getByRole('button', { name: /dismiss error/i }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('rejects zero/invalid ticket quantity and closes modal on Cancel', async () => {

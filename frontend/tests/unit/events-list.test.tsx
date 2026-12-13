@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../src/api/client.ts'
 import { EventsPage } from '../../src/pages/EventsPage.tsx'
@@ -92,7 +93,8 @@ describe('EventsPage upcoming list', () => {
     })
   })
 
-  it('renders error message when loading upcoming events fails', async () => {
+  it('renders error message when loading upcoming events fails and allows dismissing it', async () => {
+    const user = userEvent.setup()
     vi.mocked(apiClient.get).mockRejectedValueOnce(new Error('Server unavailable'))
 
     render(<EventsPage />)
@@ -100,5 +102,8 @@ describe('EventsPage upcoming list', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(/unable to load events/i)
     })
+
+    await user.click(screen.getByRole('button', { name: /dismiss error/i }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

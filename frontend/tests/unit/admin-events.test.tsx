@@ -142,6 +142,9 @@ describe('AdminPage event management', () => {
       )
     })
 
+    await user.click(screen.getByRole('button', { name: /dismiss error/i }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: /delete/i }))
     await waitFor(() => {
       expect(screen.queryByText('React Summit India')).not.toBeInTheDocument()
