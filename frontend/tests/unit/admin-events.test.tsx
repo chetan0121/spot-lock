@@ -182,4 +182,42 @@ describe('AdminPage event management', () => {
     })
     expect(apiClient.post).toHaveBeenCalledWith('/events/evt-1/add-seats', { seats: 25 })
   })
+
+  it('rejects past start time, price above 100000 INR, and totalSeats above 1000000', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [] } })
+
+    render(<AdminPage />)
+
+    await user.type(screen.getByLabelText(/event code/i), 'EVT-LIMIT')
+    await user.type(screen.getByLabelText(/^event name$/i), 'Limit Event')
+    await user.type(screen.getByLabelText(/venue/i), 'Hall A')
+    await user.selectOptions(screen.getByLabelText(/category/i), 'Concert')
+    await user.type(screen.getByLabelText(/start time/i), '2020-01-01T10:00')
+    await user.type(screen.getByLabelText(/end time/i), '2030-01-01T12:00')
+    await user.type(screen.getByLabelText(/price \(inr\)/i), '500')
+    await user.type(screen.getByLabelText(/total seats/i), '100')
+
+    await user.click(screen.getByRole('button', { name: /create event/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/start time must be in the future/i)
+    expect(apiClient.post).not.toHaveBeenCalled()
+
+    await user.clear(screen.getByLabelText(/start time/i))
+    await user.type(screen.getByLabelText(/start time/i), '2030-01-01T10:00')
+    await user.clear(screen.getByLabelText(/price \(inr\)/i))
+    await user.type(screen.getByLabelText(/price \(inr\)/i), '100001')
+
+    await user.click(screen.getByRole('button', { name: /create event/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/cannot exceed ₹1,00,000/i)
+    expect(apiClient.post).not.toHaveBeenCalled()
+
+    await user.clear(screen.getByLabelText(/price \(inr\)/i))
+    await user.type(screen.getByLabelText(/price \(inr\)/i), '500')
+    await user.clear(screen.getByLabelText(/total seats/i))
+    await user.type(screen.getByLabelText(/total seats/i), '1000001')
+
+    await user.click(screen.getByRole('button', { name: /create event/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/total seats cannot exceed 1,000,000/i)
+    expect(apiClient.post).not.toHaveBeenCalled()
+  })
 })
