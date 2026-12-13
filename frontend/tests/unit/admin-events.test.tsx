@@ -183,7 +183,7 @@ describe('AdminPage event management', () => {
     expect(apiClient.post).toHaveBeenCalledWith('/events/evt-1/add-seats', { seats: 25 })
   })
 
-  it('rejects past start time, price above 100000 INR, and totalSeats above 1000000', async () => {
+  it('rejects past start time, price above 100000 INR, and totalSeats above 10000000', async () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [] } })
 
@@ -214,10 +214,10 @@ describe('AdminPage event management', () => {
     await user.clear(screen.getByLabelText(/price \(inr\)/i))
     await user.type(screen.getByLabelText(/price \(inr\)/i), '500')
     await user.clear(screen.getByLabelText(/total seats/i))
-    await user.type(screen.getByLabelText(/total seats/i), '1000001')
+    await user.type(screen.getByLabelText(/total seats/i), '10000001')
 
     await user.click(screen.getByRole('button', { name: /create event/i }))
-    expect(screen.getByRole('alert')).toHaveTextContent(/total seats cannot exceed 1,000,000/i)
+    expect(screen.getByRole('alert')).toHaveTextContent(/total seats cannot exceed 10,000,000/i)
     expect(apiClient.post).not.toHaveBeenCalled()
   })
 })

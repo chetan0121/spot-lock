@@ -204,10 +204,49 @@ describe('Ticket booking flow', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('rejects booking more than 200 tickets in a single transaction', async () => {
+  it('allows booking more than 200 tickets when total price is within 2,000,000,000 paise', async () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.get).mockResolvedValueOnce({
-      data: { events: [buildEvent({ availableSeats: 500, totalSeats: 500 })] },
+      data: { events: [buildEvent({ availableSeats: 500, totalSeats: 500, ticketPrice: 1000 })] },
+    })
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
+      data: {
+        booking: {
+          id: 'bk-250',
+          userId: 'user-1',
+          eventId: 'evt-1',
+          tickets: 250,
+          totalPrice: 250000,
+          status: 'confirmed',
+          createdAt: '2026-12-13T10:00:00.000Z',
+        },
+      },
+    })
+
+    renderEventsWithRouter()
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
+    })
+
+    await user.click(screen.getByRole('button', { name: /book tickets/i }))
+    const quantityInput = screen.getByLabelText(/ticket quantity/i)
+
+    await user.clear(quantityInput)
+    await user.type(quantityInput, '250')
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }))
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith('/events/evt-1/book', { tickets: 250 })
+    })
+  })
+
+  it('rejects booking when total price exceeds 2,000,000,000 paise', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: {
+        events: [buildEvent({ availableSeats: 500, totalSeats: 500, ticketPrice: 10_000_000 })],
+      },
     })
 
     renderEventsWithRouter()
@@ -223,7 +262,7 @@ describe('Ticket booking flow', () => {
     await user.type(quantityInput, '201')
     await user.click(screen.getByRole('button', { name: /confirm booking/i }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/up to 200 tickets per transaction/i)
+    expect(screen.getByRole('alert')).toHaveTextContent(/cannot exceed ₹2,00,00,000/i)
     expect(apiClient.post).not.toHaveBeenCalled()
   })
 })
