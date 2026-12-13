@@ -78,4 +78,6 @@ Follow one Red-Green-Refactor cycle at a time.
   - Status codes: `400` invalid input, `404` missing resource, `409` state/capacity conflict.
   - Currency is INR in integer **paise**; event `dateTime` and `endsAt` are in **IST (`Asia/Kolkata`)** with no user/admin timezone switching.
   - Event statuses are derived (`Available`, `Full`, `Started`, `Ended`); event cancellation is out of scope (only booking cancellation exists).
-  - `GET /api/auth/me` currently returns `{ user: { name } }` only — ask the user before changing it if frontend reload needs `role`.
+  - `GET /api/auth/me` returns `{ user: { name, role } }` loaded from PostgreSQL.
+  - Bounds to prevent PostgreSQL `INT4` overflow: `MAX_TICKET_PRICE_PAISE_PER_BOOKING = 10_000_000`, `MAX_BOOKING_TOTAL_PAISE = 2_000_000_000`, `MAX_POSSIBLE_TOTAL_SEATS = 10_000_000`.
+  - Event `dateTime` must be strictly in the future (`> now`) on both create and update, with `endsAt > dateTime`.

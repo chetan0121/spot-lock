@@ -98,6 +98,9 @@ Use database foreign keys for the user and event relationships. Store the bookin
 - Creating an event with an existing code is rejected.
 - Updating an event to another event's code is rejected.
 - Updating an event while retaining its own existing code is allowed.
+- Event `dateTime` must be strictly in the future (`> now`) on both creation and update, and `endsAt` must be strictly after `dateTime` (> 0 minutes).
+- Event categories are `Concert`, `Conference`, `Sports`, `Theatre`, `Music`, `Workshop`, and `Other` (matched case-insensitively on API input).
+- Event `ticketPrice` is between `0` and `10,000,000` paise (`₹1,00,000.00`), and `totalSeats` is between `1` and `10,000,000` (enforced on creation and atomically on `add-seats`).
 - Only admins can create, update, delete, or add seats.
 - Event discovery (`GET /api/events`) returns upcoming events only; `GET /api/events/search` searches all non-deleted events (`Available`, `Full`, `Started`, `Ended`).
 - Event search supports name, venue, category, date range, price range, and multi-select status (`Available`, `Full`, `Started`, `Ended`). Multiple selected statuses use OR logic; other criteria use AND logic; empty status selection applies no status filter.
@@ -108,6 +111,7 @@ Use database foreign keys for the user and event relationships. Store the bookin
 
 - Ticket quantity must be an integer greater than or equal to one.
 - Quantity cannot exceed available seats.
+- Booking total (`ticketPrice * tickets`) cannot exceed `2,000,000,000` paise (`₹2,00,00,000.00`) per transaction to stay within PostgreSQL `INT4` bounds.
 - Invalid booking attempts do not change the seat count and do not create a booking.
 - Past or already-started events cannot be booked.
 - A successful booking stores the user, event, quantity, booking-time total price, timestamp, and `confirmed` status.

@@ -11,9 +11,7 @@ Build one Git repository containing two independent npm applications:
 - `backend/`: REST API.
 - `frontend/`: React single-page application.
 
-Each application owns its `package.json`, lockfile, `node_modules`, TypeScript, ESLint, and Prettier configuration. Run package installation and scripts from the relevant application directory. Do not add a root package manifest, root dependencies, npm workspaces, shared tooling configuration, or shared-code package without approval.
-
-See [folder-struct.md](./folder-struct.md) for the estimated repository layout.
+Each application owns its `package.json`, lockfile, `node_modules`, TypeScript, ESLint, and Prettier configuration. Run package installation and scripts from the relevant application directory. Do not add a root package manifest, root dependencies, npm workspaces, shared tooling configuration, or shared-code package without approval. See the repository layout in [README.md](../README.md) for the current directory structure.
 
 ## 2. Agreed technology stack
 
@@ -71,7 +69,7 @@ Set Axios `withCredentials: true`. Configure credentialed CORS with the exact fr
 - Use PostgreSQL for development and integration tests. Run separate local Docker Compose databases for development and tests; never use development or production data for integration tests.
 - Use Prisma for schema management and persistence. Commit versioned migrations so databases can be set up and updated reproducibly.
 - A Docker named volume may persist development data across container restarts. Keep the test database separate from development and, if configured, production.
-- Keep local environment values in the root `.env` and document safe placeholders in `.env.example`. The development process uses `DATABASE_URL`; integration tests must connect using the dedicated local `TEST_DATABASE_URL`. Do not commit real credentials.
+- Keep local environment values in `backend/.env` (from `backend/.env.example`) and `frontend/.env` (from `frontend/.env.example`). The backend development process uses `DATABASE_URL`; integration tests must connect using the dedicated local `TEST_DATABASE_URL` (`backend/compose.yaml`). On the frontend, `VITE_API_BASE_URL` is optional and defaults to `/api` (Vite dev proxy) when empty. Do not commit real credentials.
 - Use `NODE_ENV=development` locally and `NODE_ENV=production` when deployed. Test tooling may set `NODE_ENV=test`; it is not an application behavior mode or a separate flag. Select the dedicated test database explicitly.
 - Validate required configuration at startup. Before running database integration tests, fail if the test URL is missing, invalid, unreachable, or not the dedicated test database.
 - Verify database reachability before the API accepts requests. Log a safe error and exit non-zero if startup cannot connect.
@@ -103,8 +101,8 @@ Approved product rules:
 
 Deployment is optional. If the user chooses to deploy, the current provider choices are:
 
-- Frontend: Vercel.
-- Backend: Render.
-- Production PostgreSQL: Neon.
+- Frontend: Vercel (configured with `frontend/vercel.json` SPA rewrites and `VITE_API_BASE_URL` pointing to the deployed API origin).
+- Backend: Render (Build Command runs `npm install && npm run build && npm run prisma:migrate:deploy && npm run prisma:seed`, Start Command runs `npm run start`).
+- Production PostgreSQL: Neon
 
 Keep production configuration in the hosting providers' environment settings, not in committed files. A `GET /health` endpoint is optional and is useful if deployment or monitoring requires it.

@@ -4,6 +4,20 @@ SpotLock is a full-stack Event Ticket Booking System built with strict Test-Driv
 
 For detailed product rules and technical design, see [docs/requirements.md](docs/requirements.md) and [docs/architecture.md](docs/architecture.md).
 
+## Contents
+
+- [Features](#features)
+  - [User Capabilities](#user-capabilities)
+  - [Admin Capabilities](#admin-capabilities)
+  - [Domain Conventions and Bounds](#domain-conventions-and-bounds)
+- [Architecture and Tech Stack](#architecture-and-tech-stack)
+- [Project Structure](#project-structure)
+- [Database Schema Design](#database-schema-design)
+- [API Overview](#api-overview)
+- [Local Setup and Running](#local-setup-and-running)
+- [Screenshots](#screenshots)
+- [My AI Usage](#my-ai-usage)
+
 ---
 
 ## Features
@@ -11,44 +25,136 @@ For detailed product rules and technical design, see [docs/requirements.md](docs
 ### User Capabilities
 - **Authentication:** Register, log in, log out, and persist session state via an `HttpOnly` JWT cookie (`access_token`).
 - **Event Discovery & Search:** Browse upcoming events and search/filter across all non-deleted events by name, venue, category, date range, price range (INR), and multi-select derived status (`Available`, `Full`, `Started`, `Ended`).
-- **Ticket Booking:** Book one or more tickets for upcoming events with real-time total calculation and atomic seat decrements. Booking is disabled when an event is `Full`, `Started`, or `Done`.
+- **Ticket Booking:** Book tickets for upcoming events with real-time total calculation and atomic seat decrements. Booking is disabled when an event is `Full`, `Started`, or `Ended`.
 - **My Bookings & Cancellation:** View personal booking history with booking-time total price snapshots and cancel eligible `confirmed` bookings before the event starts (atomically restoring seats once).
 
 ### Admin Capabilities
-- **Event Management:** Create, update (without altering seat capacity), and delete events (rejected with `409 Conflict` if any bookings exist).
-- **Capacity Management:** Atomically add seats to an event via `POST /api/events/:id/add-seats`.
+- **Event Management:** Create, update (without altering seat capacity), and delete events (rejected with `409 Conflict` if any bookings exist, including under concurrent booking races).
+- **Capacity Management:** Atomically add seats to an event via `POST /api/events/:id/add-seats` up to the `10,000,000` total-seat cap.
 - **Role Protection:** All admin routes and UI views are guarded by server-side authentication and PostgreSQL-backed role authorization.
 
-### Domain Conventions
+### Domain Conventions and Bounds
 - **Currency:** Indian Rupee (INR) stored as integer **paise** (`ticketPrice * tickets`) with no floating-point rounding.
 - **Time Zone:** Event start (`dateTime`) and end (`endsAt`) times are stored and displayed in **IST (`Asia/Kolkata`, UTC+05:30)**.
+- **Schedule Rules:** Event `dateTime` must be strictly in the future (`> now`) on both creation and update, and `endsAt` must be strictly after `dateTime` (> 0 minutes).
 - **Derived Statuses:** `Available` (upcoming with seats > 0), `Full` (upcoming with 0 seats), `Started` (start ≤ now < end), `Ended` (now ≥ end).
+- **Integer Overflow Guards (PostgreSQL `INT4`):**
+  - Max ticket price: `10,000,000` paise (`₹1,00,000.00`)
+  - Max total seats per event: `10,000,000`
+  - Max booking total per transaction: `2,000,000,000` paise (`₹2,00,00,000.00`)
 
 ---
 
-## Architecture & Tech Stack
+## Architecture and Tech Stack
 
 The repository contains two independent npm applications with no root `package.json` or shared workspace package:
 
 | Layer | Technology |
 |---|---|
 | **Backend** | Node.js (`>=26`), TypeScript, Express 5, Zod, Argon2, `jsonwebtoken` |
-| **Database & ORM** | PostgreSQL 17 (Docker Compose), Prisma 7 (versioned migrations + seed) |
+| **Database & ORM** | PostgreSQL 17 (Docker Compose / Neon), Prisma 7 (versioned migrations + seed) |
 | **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, React Router, Axios |
 | **Testing & Coverage** | Vitest, Supertest, React Testing Library, jsdom, `@vitest/coverage-v8` |
 | **Code Quality** | Independent ESLint, Prettier, and TypeScript configs per app |
 
-### Repository Layout
+---
+
+## Project Structure
+
+The codebase is organized as two self-contained applications (`backend/` and `frontend/`) plus project documentation, CI workflows, and unedited AI prompt logs:
 
 ```text
 spot-lock/
-├── backend/                 # Express REST API, Prisma schema/migrations, unit & integration tests
-├── frontend/                # React SPA, Tailwind CSS v4, component unit tests
-├── docs/                    # Requirements, architecture, folder structure, and screenshots
-├── prompts/                 # Complete, unedited AI session exports
-├── .github/workflows/       # Backend and frontend CI workflows
-└── AGENTS.md                # Project-specific TDD and engineering guidelines
+├── backend/                       # Express REST API & PostgreSQL persistence
+│   ├── prisma/                    # Schema, versioned migrations, and admin seed script
+│   ├── src/
+│   │   ├── config/                # Startup env validation (DATABASE_URL, JWT_SECRET, CORS)
+│   │   ├── middlewares/           # JWT auth, DB-backed role guard, and safe error handler
+│   │   ├── modules/
+│   │   │   ├── auth/              # Registration, login, logout, /me (routes + service)
+│   │   │   ├── events/            # Event CRUD, search filters, seat limits, add-seats
+│   │   │   └── bookings/          # Atomic booking & cancellation transactions
+│   │   ├── utils/                 # Prisma client, Prisma error helpers, admin seed helper
+│   │   ├── app.ts                 # Express app factory (CORS, Origin check, routers, /health)
+│   │   ├── startup.ts             # Pre-listen database reachability check
+│   │   └── server.ts              # Production/dev server entry point
+│   ├── tests/
+│   │   ├── unit/                  # Isolated route, middleware, and service unit tests
+│   │   └── integration/           # Real PostgreSQL integration & concurrency tests
+│   └── compose.yaml               # Isolated dev (5432) and test (5433) PostgreSQL containers
+├── frontend/                      # React 19 SPA with Tailwind CSS v4
+│   ├── src/
+│   │   ├── api/                   # Credentialed Axios client (VITE_API_BASE_URL) & API modules
+│   │   ├── components/            # Navbar, EventCard, EventFilters, BookingModal, AdminEventForm, ErrorAlert
+│   │   ├── context/               # AuthContext session & role state
+│   │   ├── pages/                 # LoginPage, RegisterPage, EventsPage, MyBookingsPage, AdminPage
+│   │   ├── types/                 # Shared TypeScript interfaces, categories, and limit constants
+│   │   ├── utils/                 # Derived event status & IST/INR paise formatters
+│   │   └── App.tsx                # React Router with protected & admin-only routes
+│   ├── tests/unit/                # React Testing Library component & behavior tests
+│   ├── .env.example               # Optional VITE_API_BASE_URL configuration
+│   └── vercel.json                # SPA rewrite rule for Vercel deployments
+├── .github/workflows/             # Separate backend and frontend CI pipelines
+├── docs/                          # Product requirements, architecture, and screenshots
+├── prompts/                       # Complete, unedited AI session exports
+└── AGENTS.md                      # Strict TDD and engineering conventions
 ```
+
+How the layers work together:
+- **Backend modules** separate HTTP routing/Zod validation (`*.routes.ts`) from domain logic and Prisma transactions (`*.service.ts`).
+- **Frontend pages** compose reusable UI components (`components/`) and talk to the backend through `api/client.ts` (`withCredentials: true`), falling back to `/api` (Vite dev proxy) when `VITE_API_BASE_URL` is empty.
+
+---
+
+## Database Schema Design
+
+Defined in [backend/prisma/schema.prisma](backend/prisma/schema.prisma) using PostgreSQL + Prisma:
+
+```mermaid
+erDiagram
+    USER ||--o{ BOOKING : places
+    EVENT ||--o{ BOOKING : receives
+
+    USER {
+        uuid id PK
+        string name
+        string email
+        string passwordHash
+        string role
+        datetime createdAt
+    }
+
+    EVENT {
+        uuid id PK
+        string eventCode
+        string name
+        string venue
+        string category
+        datetime dateTime
+        datetime endsAt
+        int ticketPrice
+        int totalSeats
+        int availableSeats
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    BOOKING {
+        uuid id PK
+        uuid userId FK
+        uuid eventId FK
+        int tickets
+        int totalPrice
+        string status
+        datetime createdAt
+        datetime updatedAt
+    }
+```
+
+- **Unique Constraints:** `User.email` and `Event.eventCode` are unique at the database level.
+- **Enums:** `User.role` uses `UserRole` (`user` | `admin`, default `user`); `Booking.status` uses `BookingStatus` (`confirmed` | `cancelled`, default `confirmed`).
+- **Foreign Keys & Delete Guard:** `Booking.userId → User.id` and `Booking.eventId → Event.id` enforce referential integrity; deleting an event with any confirmed or cancelled bookings is rejected with `409 Conflict`.
+- **Snapshot Pricing & Atomicity:** `Booking.totalPrice` captures `ticketPrice * tickets` at booking time (≤ `2,000,000,000` paise). Booking decrements, seat additions, and cancellation restorations run inside Prisma `$transaction` blocks with conditional `updateMany` guards.
 
 ---
 
@@ -73,7 +179,7 @@ spot-lock/
 
 ---
 
-## Local Setup & Running
+## Local Setup and Running
 
 ### Prerequisites
 - **Node.js** `>= 26`
@@ -104,11 +210,12 @@ In a separate terminal:
 
 ```bash
 cd frontend
+cp .env.example .env
 npm install
 npm run dev
 ```
 
-The frontend runs at `http://localhost:5173` and proxies `/api` requests to `http://localhost:3000`.
+Leave `VITE_API_BASE_URL=` empty in local development to use Vite's `/api` proxy to `http://localhost:3000`. The frontend runs at `http://localhost:5173`.
 
 ### 3. Running Tests, Lint, and Typechecks
 
@@ -116,6 +223,7 @@ The frontend runs at `http://localhost:5173` and proxies `/api` requests to `htt
 
 ```bash
 npm run lint
+npm run typecheck
 npm run test                 # Unit tests
 npm run prisma:migrate:test  # Apply migrations to dedicated test DB (port 5433)
 npm run test:integration     # Integration tests against real PostgreSQL
@@ -146,12 +254,12 @@ Screenshots of the running application will be placed in `docs/screenshots/` and
 - **GitHub Copilot**
 
 ### How AI Was Used
-- **Planning & Documentation:** Used GitHub Copilot AI to structure and refine [docs/requirements.md](docs/requirements.md), [docs/architecture.md](docs/architecture.md), and [AGENTS.md](AGENTS.md) from the kata specification.
-- **Backend Development:** Used AI to scaffold the Express app factory, Prisma schema/migrations, environment validation, Zod schemas, Argon2/JWT cookie authentication, atomic Prisma booking/cancellation transactions, and unit + PostgreSQL integration tests following Red–Green–Refactor.
-- **Frontend Development:** Used AI to build the React SPA pages, protected/admin route guards, IST/INR formatting utilities, reusable UI components (`Navbar`, `EventCard`, `EventFilters`, `BookingModal`, `AdminEventForm`, `ErrorAlert`), and React Testing Library tests.
-- **QA & Refactoring:** Used AI to audit the codebase against the kata specification, identify missing deliverables, and review test coverage and SOLID/Clean Code improvements.
+- **Planning & Documentation:** Used AI to structure and refine [docs/requirements.md](docs/requirements.md), [docs/architecture.md](docs/architecture.md), [AGENTS.md](AGENTS.md), and [README.md](README.md) from the kata specification.
+- **Backend Development:** Used AI to scaffold the Express app factory, Prisma schema/migrations, environment validation, Zod schemas, Argon2/JWT cookie authentication, atomic Prisma booking/cancellation/seat-addition transactions, service-layer extractions, and unit + PostgreSQL integration tests following Red–Green–Refactor.
+- **Frontend Development:** Used AI to build the React SPA pages, protected/admin route guards, IST/INR formatting utilities, reusable UI components (`Navbar`, `EventCard`, `EventFilters`, `BookingModal`, `BookingConfirmationModal`, `AdminEventForm`, `ErrorAlert`), and React Testing Library tests.
+- **QA & Refactoring:** Used AI to audit the codebase against the kata specification, identify overflow/race-condition risks, enforce domain bounds, and verify test coverage and SOLID/Clean Code structure.
 
 ### Reflection on Impact
-Using AI in strict one-test-at-a-time Red–Green–Refactor cycles kept changes small, verifiable, and well-tested while accelerating boilerplate, test setup, and UI iteration. Human oversight remained essential for enforcing domain invariants (atomic seat updates, snapshot pricing, IST handling, and authorization boundaries) and verifying every test and architecture decision.
+Using AI in strict one-test-at-a-time Red–Green–Refactor cycles kept changes small, verifiable, and well-tested while accelerating boilerplate, test setup, and UI iteration. Human oversight remained essential for enforcing domain invariants (atomic seat updates, snapshot pricing, IST handling, integer bounds, and authorization boundaries) and verifying every test and architecture decision.
 
 Complete, unedited AI session exports are preserved in the [`prompts/`](prompts/) directory, and AI-assisted commits include `Co-authored-by` trailers.
