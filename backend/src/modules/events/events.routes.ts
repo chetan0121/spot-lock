@@ -128,5 +128,20 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
   })
 
+  router.delete('/:id', authenticate, requireRole('admin'), async (req, res, next) => {
+    const parsedId = eventIdSchema.safeParse(req.params.id)
+    if (!parsedId.success) {
+      res.status(400).json({ error: 'Invalid event id' })
+      return
+    }
+
+    try {
+      await prisma.event.delete({ where: { id: parsedId.data } })
+      res.status(200).json({ message: 'Event deleted' })
+    } catch (error) {
+      next(error)
+    }
+  })
+
   return router
 }
