@@ -149,7 +149,7 @@ describe('POST /api/auth/login', () => {
 })
 
 describe('session and role protection', () => {
-  it('returns only user name on GET /api/auth/me and rejects unauthenticated requests', async () => {
+  it('returns user name and role on GET /api/auth/me and rejects unauthenticated requests', async () => {
     await request(app).get('/api/auth/me').expect(401, { error: 'Authentication required' })
 
     const loginResponse = await request(app)
@@ -161,7 +161,7 @@ describe('session and role protection', () => {
     const cookie = loginResponse.headers['set-cookie']?.[0] ?? ''
 
     const meResponse = await request(app).get('/api/auth/me').set('Cookie', cookie).expect(200)
-    expect(meResponse.body).toEqual({ user: { name: 'Login User' } })
+    expect(meResponse.body).toEqual({ user: { name: 'Login User', role: 'user' } })
 
     const logoutResponse = await request(app)
       .post('/api/auth/logout')

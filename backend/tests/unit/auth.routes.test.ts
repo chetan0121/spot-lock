@@ -265,7 +265,7 @@ describe('logout route', () => {
 })
 
 describe('current user route', () => {
-  it('returns only the authenticated user name for a valid session', async () => {
+  it('returns the authenticated user name and role for a valid session', async () => {
     const user = {
       id: 'user-123',
       name: 'Test User',
@@ -281,6 +281,6 @@ describe('current user route', () => {
       .set('Cookie', `access_token=${token}`)
       .expect(200)
 
-    expect(response.body).toEqual({ user: { name: 'Test User' } })
+    expect(response.body).toEqual({ user: { name: 'Test User', role: 'user' } })
   })
 })
