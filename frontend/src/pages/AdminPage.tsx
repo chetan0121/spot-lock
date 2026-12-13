@@ -40,13 +40,15 @@ export function AdminPage() {
     }
   }, [])
 
-  async function handleCreate(payload: CreateEventPayload) {
+  async function handleCreate(payload: CreateEventPayload): Promise<boolean> {
     setError(null)
     try {
       const created = await eventsApi.createEvent(payload)
       setEvents(prev => [...prev, created])
+      return true
     } catch (err) {
       setError(getApiErrorMessage(err, 'Unable to create event'))
+      return false
     }
   }
 

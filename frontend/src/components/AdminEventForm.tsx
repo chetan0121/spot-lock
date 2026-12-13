@@ -10,7 +10,7 @@ import { toIstInputValue, toIstIsoString } from '../utils/format.ts'
 
 export interface AdminEventFormProps {
   editingEvent: EventItem | null
-  onCreate: (payload: CreateEventPayload) => Promise<void>
+  onCreate: (payload: CreateEventPayload) => Promise<boolean>
   onUpdate: (eventId: string, payload: UpdateEventPayload) => Promise<void>
   onCancelEdit: () => void
   onValidationError: (message: string | null) => void
@@ -103,15 +103,17 @@ export function AdminEventForm({
           onValidationError('Total seats cannot exceed 10,000,000')
           return
         }
-        await onCreate({ ...basePayload, totalSeats: parsedSeats })
-        setEventCode('')
-        setName('')
-        setVenue('')
-        setCategory('')
-        setDateTimeInput('')
-        setEndsAtInput('')
-        setPriceRupees('')
-        setTotalSeats('')
+        const created = await onCreate({ ...basePayload, totalSeats: parsedSeats })
+        if (created) {
+          setEventCode('')
+          setName('')
+          setVenue('')
+          setCategory('')
+          setDateTimeInput('')
+          setEndsAtInput('')
+          setPriceRupees('')
+          setTotalSeats('')
+        }
       }
     } finally {
       setIsSubmitting(false)
