@@ -67,4 +67,33 @@ describe('POST /api/events', () => {
 
     expect(createEvent).not.toHaveBeenCalled()
   })
+
+  it('rejects invalid event payloads with 400 before persistence', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const createEvent = vi.fn()
+    const { app } = createTestApp({ findUser, createEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/events')
+      .set('Cookie', `access_token=${token}`)
+      .send({
+        eventCode: 'EVT-001',
+        name: 'Tech Conf',
+        venue: 'Auditorium',
+        category: 'Conference',
+        dateTime: '2026-12-20T18:00:00+05:30',
+        endsAt: '2026-12-20T17:00:00+05:30',
+        ticketPrice: 50000,
+        totalSeats: 100,
+      })
+      .expect(400, { error: 'Invalid event details' })
+
+    expect(createEvent).not.toHaveBeenCalled()
+  })
 })
