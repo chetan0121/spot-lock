@@ -11,7 +11,7 @@ export type EventStatus = 'Available' | 'Full' | 'Started' | 'Done'
 
 export interface EventItem {
   id: string
-  code: string
+  eventCode: string
   name: string
   venue: string
   category: string
@@ -20,17 +20,28 @@ export interface EventItem {
   ticketPrice: number
   totalSeats: number
   availableSeats: number
-  status: EventStatus
 }
 
 export type BookingStatus = 'confirmed' | 'cancelled'
 
+export interface BookingEventSummary {
+  id: string
+  eventCode: string
+  name: string
+  venue: string
+  category: string
+  dateTime: string
+  endsAt: string
+  ticketPrice: number
+}
+
 export interface BookingItem {
   id: string
+  userId: string
   eventId: string
   tickets: number
   totalPrice: number
   status: BookingStatus
   createdAt: string
-  event: EventItem
+  event?: BookingEventSummary
 }
