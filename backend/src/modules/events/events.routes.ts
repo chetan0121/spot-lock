@@ -37,6 +37,10 @@ const addSeatsSchema = z.object({
   seats: z.number().int().min(1),
 })
 
+const bookEventSchema = z.object({
+  tickets: z.number().int().min(1),
+})
+
 export type EventsRouterDependencies = {
   prisma: PrismaClient
   jwtSecret: string
@@ -183,6 +187,17 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
 
       next(error)
     }
+  })
+
+  router.post('/:id/book', authenticate, (req, res) => {
+    const parsedId = eventIdSchema.safeParse(req.params.id)
+    const parsedBody = bookEventSchema.safeParse(req.body)
+    if (!parsedId.success || !parsedBody.success) {
+      res.status(400).json({ error: 'Invalid booking details' })
+      return
+    }
+
+    res.status(201).end()
   })
 
   return router
