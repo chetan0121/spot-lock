@@ -216,3 +216,14 @@ describe('GET /api/events', () => {
     })
   })
 })
+
+describe('GET /api/events/search', () => {
+  it('rejects unauthenticated requests with 401', async () => {
+    const findManyEvents = vi.fn()
+    const { app } = createTestApp({ findManyEvents })
+
+    await request(app).get('/api/events/search').expect(401, { error: 'Authentication required' })
+
+    expect(findManyEvents).not.toHaveBeenCalled()
+  })
+})
