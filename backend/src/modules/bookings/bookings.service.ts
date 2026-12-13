@@ -88,6 +88,19 @@ export async function cancelBooking({
       return { ok: false, status: 409, error: 'Event has already started' }
     }
 
-    return { ok: true, status: 200, booking }
+    const updated = await tx.booking.updateMany({
+      where: { id: bookingId, userId, status: 'confirmed' },
+      data: { status: 'cancelled' },
+    })
+    if (updated.count === 0) {
+      return { ok: false, status: 409, error: 'Booking is already cancelled' }
+    }
+
+    await tx.event.update({
+      where: { id: booking.eventId },
+      data: { availableSeats: { increment: booking.tickets } },
+    })
+
+    return { ok: true, status: 200, booking: { ...booking, status: 'cancelled' } }
   })
 }
