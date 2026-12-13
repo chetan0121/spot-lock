@@ -1,13 +1,11 @@
 import argon2 from 'argon2'
 import { Router } from 'express'
-import { sign } from 'jsonwebtoken'
+import jwt from 'jsonwebtoken'
 import { z } from 'zod'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
 
 const loginSchema = z.object({
   email: z
-    .string()
-    .trim()
     .email()
     .max(254)
     .transform(email => email.toLowerCase()),
@@ -17,8 +15,6 @@ const loginSchema = z.object({
 const registerSchema = z.object({
   name: z.string().trim().min(1).max(100),
   email: z
-    .string()
-    .trim()
     .email()
     .max(254)
     .transform(email => email.toLowerCase()),
@@ -60,7 +56,7 @@ export function createAuthRouter({
         return
       }
 
-      const token = sign({ sub: user.id }, jwtSecret, { expiresIn: '24h' })
+      const token = jwt.sign({ sub: user.id }, jwtSecret, { expiresIn: '24h' })
       res.cookie('access_token', token, {
         httpOnly: true,
         maxAge: 24 * 60 * 60 * 1000,
