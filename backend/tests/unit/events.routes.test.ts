@@ -1,5 +1,6 @@
 import cookieParser from 'cookie-parser'
 import express, { type ErrorRequestHandler } from 'express'
+import jwt from 'jsonwebtoken'
 import { describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
 import type { PrismaClient } from '../../src/generated/prisma/client.ts'
@@ -43,6 +44,26 @@ describe('POST /api/events', () => {
       .post('/api/events')
       .send({})
       .expect(401, { error: 'Authentication required' })
+
+    expect(createEvent).not.toHaveBeenCalled()
+  })
+
+  it('rejects non-admin users with 403', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const createEvent = vi.fn()
+    const { app } = createTestApp({ findUser, createEvent })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/events')
+      .set('Cookie', `access_token=${token}`)
+      .send({})
+      .expect(403, { error: 'Forbidden' })
 
     expect(createEvent).not.toHaveBeenCalled()
   })
