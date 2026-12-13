@@ -81,7 +81,7 @@ export function MyBookingsPage() {
           {bookings.map(booking => (
             <article
               key={booking.id}
-              className="flex flex-col justify-between gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-xs sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-shadow hover:shadow-md sm:flex-row sm:items-center"
             >
               <div>
                 <div className="flex items-center gap-2">
@@ -117,7 +117,7 @@ export function MyBookingsPage() {
                   type="button"
                   disabled={cancellingId === booking.id}
                   onClick={() => void handleCancel(booking.id)}
-                  className="rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                  className="cursor-pointer rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {cancellingId === booking.id ? 'Cancelling...' : 'Cancel Booking'}
                 </button>

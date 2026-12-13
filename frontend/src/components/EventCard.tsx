@@ -18,7 +18,7 @@ export function EventCard({ event, onBookClick }: EventCardProps) {
   const status = deriveEventStatus(event)
 
   return (
-    <article className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-5 shadow-xs">
+    <article className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-shadow hover:shadow-md">
       <div>
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -65,7 +65,7 @@ export function EventCard({ event, onBookClick }: EventCardProps) {
           type="button"
           disabled={status !== 'Available'}
           onClick={() => onBookClick(event)}
-          className="mt-4 w-full rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
+          className="mt-4 w-full cursor-pointer rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
         >
           Book Tickets
         </button>

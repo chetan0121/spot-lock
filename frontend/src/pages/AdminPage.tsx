@@ -99,6 +99,7 @@ export function AdminPage() {
       )}
 
       <AdminEventForm
+        key={editingEvent?.id ?? 'new'}
         editingEvent={editingEvent}
         onCreate={handleCreate}
         onUpdate={handleUpdate}

@@ -1,1 +1,14 @@
 @import 'tailwindcss';
+
+@layer base {
+  button:not(:disabled),
+  a,
+  select,
+  input[type='checkbox']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}

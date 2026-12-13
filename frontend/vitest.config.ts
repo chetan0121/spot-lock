@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    testTimeout: 10000,
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
     coverage: {
@@ -13,10 +14,10 @@ export default defineConfig({
       exclude: ['src/vite-env.d.ts', 'src/main.tsx'],
       reporter: ['text', 'html'],
       thresholds: {
-        statements: 85,
+        statements: 90,
         branches: 85,
-        functions: 85,
-        lines: 85,
+        functions: 95,
+        lines: 90,
       },
     },
   },

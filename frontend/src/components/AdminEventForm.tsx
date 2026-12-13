@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { type CreateEventPayload, type UpdateEventPayload } from '../api/events.ts'
 import { EVENT_CATEGORIES, type EventItem } from '../types/index.ts'
 import { toIstInputValue, toIstIsoString } from '../utils/format.ts'
@@ -18,37 +18,23 @@ export function AdminEventForm({
   onCancelEdit,
   onValidationError,
 }: AdminEventFormProps) {
-  const [eventCode, setEventCode] = useState('')
-  const [name, setName] = useState('')
-  const [venue, setVenue] = useState('')
-  const [category, setCategory] = useState<string>('')
-  const [dateTimeInput, setDateTimeInput] = useState('')
-  const [endsAtInput, setEndsAtInput] = useState('')
-  const [priceRupees, setPriceRupees] = useState('')
-  const [totalSeats, setTotalSeats] = useState('')
+  const [eventCode, setEventCode] = useState(editingEvent?.eventCode ?? '')
+  const [name, setName] = useState(editingEvent?.name ?? '')
+  const [venue, setVenue] = useState(editingEvent?.venue ?? '')
+  const [category, setCategory] = useState<string>(editingEvent?.category ?? '')
+  const [dateTimeInput, setDateTimeInput] = useState(
+    editingEvent ? toIstInputValue(editingEvent.dateTime) : ''
+  )
+  const [endsAtInput, setEndsAtInput] = useState(
+    editingEvent ? toIstInputValue(editingEvent.endsAt) : ''
+  )
+  const [priceRupees, setPriceRupees] = useState(
+    editingEvent ? String(editingEvent.ticketPrice / 100) : ''
+  )
+  const [totalSeats, setTotalSeats] = useState(
+    editingEvent ? String(editingEvent.totalSeats) : ''
+  )
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (editingEvent) {
-      setEventCode(editingEvent.eventCode)
-      setName(editingEvent.name)
-      setVenue(editingEvent.venue)
-      setCategory(editingEvent.category)
-      setDateTimeInput(toIstInputValue(editingEvent.dateTime))
-      setEndsAtInput(toIstInputValue(editingEvent.endsAt))
-      setPriceRupees(String(editingEvent.ticketPrice / 100))
-      setTotalSeats(String(editingEvent.totalSeats))
-    } else {
-      setEventCode('')
-      setName('')
-      setVenue('')
-      setCategory('')
-      setDateTimeInput('')
-      setEndsAtInput('')
-      setPriceRupees('')
-      setTotalSeats('')
-    }
-  }, [editingEvent])
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
