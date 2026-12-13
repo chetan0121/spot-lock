@@ -743,6 +743,26 @@ describe('POST /api/events/:id/book', () => {
     expect(transaction).not.toHaveBeenCalled()
   })
 
+  it('rejects booking more than 200 tickets in a single transaction with 400', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const transaction = vi.fn()
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/events/11111111-1111-4111-8111-111111111111/book')
+      .set('Cookie', `access_token=${token}`)
+      .send({ tickets: 201 })
+      .expect(400, { error: 'Invalid booking details' })
+
+    expect(transaction).not.toHaveBeenCalled()
+  })
+
   it('returns 404 when booking a non-existent event', async () => {
     const findUser = vi.fn().mockResolvedValue({
       id: 'user-1',
