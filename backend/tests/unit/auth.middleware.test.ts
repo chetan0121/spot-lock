@@ -66,4 +66,15 @@ describe('authentication middleware', () => {
       select: { id: true, name: true, email: true, role: true },
     })
   })
+
+  it('rejects requests with 401 when the token user no longer exists', async () => {
+    const findUnique = vi.fn().mockResolvedValue(null)
+    const { app } = createTestApp(findUnique)
+    const token = jwt.sign({ sub: 'missing-user' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .get('/protected')
+      .set('Cookie', `access_token=${token}`)
+      .expect(401, { error: 'Invalid or expired token' })
+  })
 })
