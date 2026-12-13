@@ -29,6 +29,8 @@ Build an event ticket-booking application for users and administrators. It must 
 |---|---|---|---|
 | POST | `/api/auth/register` | Public | Register a user |
 | POST | `/api/auth/login` | Public | Log in and receive a token |
+| POST | `/api/auth/logout` | Public | Clear the access cookie |
+| GET | `/api/auth/me` | Authenticated | Check session and return current user's `name` |
 | POST | `/api/events` | Admin | Create an event |
 | GET | `/api/events` | Authenticated | List upcoming events |
 | GET | `/api/events/search` | Authenticated | Search/filter events |
@@ -71,7 +73,8 @@ The `tickets` and `seats` values must be positive whole numbers. Booking validat
 - Venue
 - Category
 - Date/time
-- Ticket price
+- Ticket price (integer paise, INR)
+- Total seats
 - Available seats
 
 **Booking**
@@ -132,7 +135,9 @@ See [architecture.md](./architecture.md) for the agreed token, cookie, CORS, and
 - Keep development, test, and any production data isolated. Never run integration tests against development or production data.
 - Make database schema changes reproducible in a fresh environment.
 
-See [architecture.md](./architecture.md) for the selected database, migration, environment, startup, and transaction approach. The behavior of deleting events with existing bookings and currency/rounding/time-zone rules is not specified; ask the user before choosing.
+- Event deletion (`DELETE /api/events/:id`): allow deletion only when the event has no booking records; reject with `409 Conflict` if any confirmed or cancelled bookings exist.
+- Currency and rounding: Indian Rupee (INR), stored as integer paise; booking totals are exact integer paise (`ticketPrice * tickets`) with no floating-point rounding.
+- Time zone: event date/time values are stored and handled in IST (`Asia/Kolkata`, UTC+05:30) with no user or admin time-zone switching.
 
 ## 5. Testing requirements and strategy
 

@@ -85,7 +85,9 @@ Booking and cancellation must be atomic, using Prisma transactions and condition
 - Cancellation must update only a still-confirmed booking and restore seats within the same transaction.
 - Preserve database constraints and foreign keys. A booking stores the total price at booking time so later event price changes do not alter historical bookings.
 
-Ask the user before choosing how to delete events with existing bookings or inventing currency/rounding/time-zone rules; those product decisions are not specified.
+Approved product rules:
+- Deleting an event (`DELETE /api/events/:id`) is allowed only when no booking records exist for that event; if any confirmed or cancelled bookings exist, reject with `409 Conflict`.
+- Currency is Indian Rupee (INR) stored as integer paise; event date/time values are stored and handled in IST (`Asia/Kolkata`, UTC+05:30) without user/admin time-zone switching.
 
 ## 7. Testing architecture
 
