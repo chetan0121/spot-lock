@@ -15,6 +15,7 @@ function createTestApp(overrides?: {
   updateEvent?: ReturnType<typeof vi.fn>
   deleteEvent?: ReturnType<typeof vi.fn>
   countBookings?: ReturnType<typeof vi.fn>
+  transaction?: ReturnType<typeof vi.fn>
 }) {
   const findUser = overrides?.findUser ?? vi.fn()
   const createEvent = overrides?.createEvent ?? vi.fn()
@@ -22,6 +23,7 @@ function createTestApp(overrides?: {
   const updateEvent = overrides?.updateEvent ?? vi.fn()
   const deleteEvent = overrides?.deleteEvent ?? vi.fn()
   const countBookings = overrides?.countBookings ?? vi.fn().mockResolvedValue(0)
+  const transaction = overrides?.transaction ?? vi.fn()
   const prisma = {
     user: { findUnique: findUser },
     event: {
@@ -33,6 +35,7 @@ function createTestApp(overrides?: {
     booking: {
       count: countBookings,
     },
+    $transaction: transaction,
   } as unknown as PrismaClient
 
   const app = express()
@@ -56,6 +59,7 @@ function createTestApp(overrides?: {
     updateEvent,
     deleteEvent,
     countBookings,
+    transaction,
     forwardedErrors,
   }
 }
@@ -632,5 +636,27 @@ describe('POST /api/events/:id/add-seats', () => {
       .expect(404, { error: 'Event not found' })
 
     expect(forwardedErrors).toHaveLength(0)
+  })
+})
+
+describe('POST /api/events/:id/book', () => {
+  it('rejects non-positive ticket quantities with 400 before transaction', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const transaction = vi.fn()
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/events/11111111-1111-4111-8111-111111111111/book')
+      .set('Cookie', `access_token=${token}`)
+      .send({ tickets: 0 })
+      .expect(400, { error: 'Invalid booking details' })
+
+    expect(transaction).not.toHaveBeenCalled()
   })
 })
