@@ -22,7 +22,7 @@ function buildEvent(overrides: Partial<EventItem> = {}): EventItem {
     eventCode: 'TECH-101',
     name: 'React Summit India',
     venue: 'Bengaluru Hall',
-    category: 'Tech',
+    category: 'Conference',
     dateTime: '2026-12-20T12:30:00.000Z',
     endsAt: '2026-12-20T15:30:00.000Z',
     ticketPrice: 49900,
@@ -34,10 +34,10 @@ function buildEvent(overrides: Partial<EventItem> = {}): EventItem {
 
 describe('EventsPage search and filters', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
   })
 
-  it('searches /api/events/search with filters and multi-select statuses, then resets', async () => {
+  it('keeps advanced filters collapsed behind Filters button, searches with dropdown category and statuses, then resets', async () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.get)
       .mockResolvedValueOnce({ data: { events: [buildEvent()] } })
@@ -52,9 +52,14 @@ describe('EventsPage search and filters', () => {
       expect(screen.getByText('React Summit India')).toBeInTheDocument()
     })
 
+    expect(screen.queryByLabelText(/venue/i)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /filters/i }))
+    expect(screen.getByLabelText(/venue/i)).toBeInTheDocument()
+
     await user.type(screen.getByLabelText(/event name/i), 'Jazz')
     await user.type(screen.getByLabelText(/venue/i), 'Mumbai')
-    await user.type(screen.getByLabelText(/category/i), 'Music')
+    await user.selectOptions(screen.getByLabelText(/category/i), 'Music')
     await user.type(screen.getByLabelText(/min price/i), '200')
     await user.type(screen.getByLabelText(/max price/i), '1000')
     await user.click(screen.getByLabelText('Available'))
@@ -91,6 +96,7 @@ describe('EventsPage search and filters', () => {
       expect(screen.getByText('React Summit India')).toBeInTheDocument()
     })
 
+    await user.click(screen.getByRole('button', { name: /filters/i }))
     await user.type(screen.getByLabelText(/from date/i), '2026-12-20')
     await user.type(screen.getByLabelText(/to date/i), '2026-12-21')
     await user.click(screen.getByLabelText('Available'))
