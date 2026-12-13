@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError, AxiosHeaders } from 'axios'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../src/api/client.ts'
 import { EventsPage } from '../../src/pages/EventsPage.tsx'
@@ -23,7 +24,7 @@ function buildEvent(overrides: Partial<EventItem> = {}): EventItem {
     eventCode: 'TECH-101',
     name: 'React Summit India',
     venue: 'Bengaluru Hall',
-    category: 'Tech',
+    category: 'Conference',
     dateTime: '2099-12-20T12:30:00.000Z',
     endsAt: '2099-12-20T15:30:00.000Z',
     ticketPrice: 50000,
@@ -33,12 +34,23 @@ function buildEvent(overrides: Partial<EventItem> = {}): EventItem {
   }
 }
 
+function renderEventsWithRouter() {
+  return render(
+    <MemoryRouter initialEntries={['/']}>
+      <Routes>
+        <Route path="/" element={<EventsPage />} />
+        <Route path="/bookings" element={<div>My Bookings Destination</div>} />
+      </Routes>
+    </MemoryRouter>
+  )
+}
+
 describe('Ticket booking flow', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    vi.resetAllMocks()
   })
 
-  it('validates quantity, shows live total, books tickets, and updates available seats', async () => {
+  it('clamps out-of-focus quantity, supports +/- stepper, and opens Booking Confirmed popup', async () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [buildEvent()] } })
     vi.mocked(apiClient.post).mockResolvedValueOnce({
@@ -55,34 +67,88 @@ describe('Ticket booking flow', () => {
       },
     })
 
-    render(<EventsPage />)
+    renderEventsWithRouter()
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
     })
 
     await user.click(screen.getByRole('button', { name: /book tickets/i }))
-
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+
     const quantityInput = screen.getByLabelText(/ticket quantity/i)
 
+    // Out-of-focus clamp: negative -> 0
     await user.clear(quantityInput)
-    await user.type(quantityInput, '50')
-    await user.click(screen.getByRole('button', { name: /confirm booking/i }))
-    expect(screen.getByRole('alert')).toHaveTextContent(/exceed available seats/i)
-    expect(apiClient.post).not.toHaveBeenCalled()
+    await user.type(quantityInput, '-5')
+    fireEvent.blur(quantityInput)
+    expect(quantityInput).toHaveValue(0)
 
+    // Out-of-focus clamp: > availableSeats -> availableSeats (42)
     await user.clear(quantityInput)
-    await user.type(quantityInput, '2')
+    await user.type(quantityInput, '100')
+    fireEvent.blur(quantityInput)
+    expect(quantityInput).toHaveValue(42)
+
+    // Stepper - and +
+    await user.clear(quantityInput)
+    await user.type(quantityInput, '1')
+    await user.click(screen.getByRole('button', { name: /increase quantity/i }))
+    expect(quantityInput).toHaveValue(2)
     expect(screen.getByText(/₹1,000.00/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /decrease quantity/i }))
+    expect(quantityInput).toHaveValue(1)
+    await user.click(screen.getByRole('button', { name: /increase quantity/i }))
+    expect(quantityInput).toHaveValue(2)
 
     await user.click(screen.getByRole('button', { name: /confirm booking/i }))
 
     await waitFor(() => {
-      expect(screen.getByText(/40 \/ 100 seats/i)).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: /booking confirmed/i })).toBeInTheDocument()
     })
     expect(apiClient.post).toHaveBeenCalledWith('/events/evt-1/book', { tickets: 2 })
-    expect(screen.getByText(/booking confirmed/i)).toBeInTheDocument()
+    expect(screen.getByText(/40 \/ 100 seats/i)).toBeInTheDocument()
+
+    expect(screen.getByRole('button', { name: /^close$/i })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /view my bookings/i }))
+    expect(screen.getByText('My Bookings Destination')).toBeInTheDocument()
+  })
+
+  it('closes Booking Confirmed popup when clicking Close', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [buildEvent()] } })
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
+      data: {
+        booking: {
+          id: 'bk-1',
+          userId: 'u1',
+          eventId: 'evt-1',
+          tickets: 1,
+          totalPrice: 50000,
+          status: 'confirmed',
+          createdAt: '2026-12-13T15:00:00.000Z',
+        },
+      },
+    })
+
+    renderEventsWithRouter()
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
+    })
+
+    await user.click(screen.getByRole('button', { name: /book tickets/i }))
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /booking confirmed/i })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /^close$/i }))
+    expect(
+      screen.queryByRole('heading', { name: /booking confirmed/i })
+    ).not.toBeInTheDocument()
   })
 
   it('shows API conflict error when booking fails with 409', async () => {
@@ -97,7 +163,7 @@ describe('Ticket booking flow', () => {
     })
     vi.mocked(apiClient.post).mockRejectedValueOnce(conflictError)
 
-    render(<EventsPage />)
+    renderEventsWithRouter()
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
@@ -115,7 +181,7 @@ describe('Ticket booking flow', () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [buildEvent()] } })
 
-    render(<EventsPage />)
+    renderEventsWithRouter()
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
