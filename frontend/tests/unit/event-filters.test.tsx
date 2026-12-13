@@ -63,14 +63,14 @@ describe('EventsPage search and filters', () => {
     expect(screen.getByLabelText('Full')).toBeChecked()
     expect(screen.getByLabelText('Started')).toBeChecked()
     expect(screen.getByLabelText('Done')).toBeChecked()
+    await user.click(screen.getByLabelText('Started'))
+    await user.click(screen.getByLabelText('Done'))
 
     await user.type(screen.getByLabelText(/event name/i), 'Jazz')
     await user.type(screen.getByLabelText(/venue/i), 'Mumbai')
     await user.selectOptions(screen.getByLabelText(/category/i), 'Music')
     await user.type(screen.getByLabelText(/min price/i), '200')
     await user.type(screen.getByLabelText(/max price/i), '1000')
-    await user.click(screen.getByLabelText('Started'))
-    await user.click(screen.getByLabelText('Done'))
     await user.click(screen.getByRole('button', { name: /search/i }))
 
     await waitFor(() => {

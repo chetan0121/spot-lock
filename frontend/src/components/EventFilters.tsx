@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { EventSearchFilters } from '../api/events.ts'
 import { EVENT_CATEGORIES, type EventStatus } from '../types/index.ts'
 
@@ -12,6 +12,7 @@ const ALL_STATUSES: EventStatus[] = ['Available', 'Full', 'Started', 'Done']
 
 export function EventFilters({ onSearch, onReset, isSearching = false }: EventFiltersProps) {
   const [isExpanded, setIsExpanded] = useState(false)
+  const [statusOpen, setStatusOpen] = useState(false)
   const [name, setName] = useState('')
   const [venue, setVenue] = useState('')
   const [category, setCategory] = useState('')
@@ -19,11 +20,31 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
   const [endDate, setEndDate] = useState('')
   const [minPriceRupees, setMinPriceRupees] = useState('')
   const [maxPriceRupees, setMaxPriceRupees] = useState('')
-  const [statuses, setStatuses] = useState<EventStatus[]>([])
+  const [statuses, setStatuses] = useState<EventStatus[]>([...ALL_STATUSES])
+  const statusMenuRef = useRef<HTMLDivElement>(null)
 
+  useEffect(() => {
+    function handleOutsideClick(event: MouseEvent) {
+      if (statusMenuRef.current && !statusMenuRef.current.contains(event.target as Node)) {
+        setStatusOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick)
+    return () => document.removeEventListener('mousedown', handleOutsideClick)
+  }, [])
+
+  const hasCustomStatus = statuses.length > 0 && statuses.length < ALL_STATUSES.length
   const activeAdvancedCount =
     [venue, category, startDate, endDate, minPriceRupees, maxPriceRupees].filter(Boolean)
-      .length + statuses.length
+      .length + (hasCustomStatus ? 1 : 0)
+
+  const statusButtonLabel =
+    statuses.length === ALL_STATUSES.length
+      ? `Status: All (${ALL_STATUSES.length})`
+      : statuses.length === 0
+        ? 'Status: None'
+        : `Status: ${statuses.join(', ')}`
 
   function toggleStatus(status: EventStatus) {
     setStatuses(prev =>
@@ -33,6 +54,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setStatusOpen(false)
 
     const filters: EventSearchFilters = {}
     if (name.trim()) filters.name = name.trim()
@@ -42,7 +64,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
     if (endDate) filters.endDate = `${endDate}T23:59:59.999+05:30`
     if (minPriceRupees !== '') filters.minPrice = Math.round(Number(minPriceRupees) * 100)
     if (maxPriceRupees !== '') filters.maxPrice = Math.round(Number(maxPriceRupees) * 100)
-    if (statuses.length > 0) filters.status = statuses
+    if (hasCustomStatus) filters.status = statuses
 
     onSearch(filters)
   }
@@ -55,7 +77,8 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
     setEndDate('')
     setMinPriceRupees('')
     setMaxPriceRupees('')
-    setStatuses([])
+    setStatuses([...ALL_STATUSES])
+    setStatusOpen(false)
     onReset()
   }
 
@@ -76,7 +99,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
             placeholder="Search events by name..."
             value={name}
             onChange={e => setName(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
           />
         </div>
 
@@ -84,8 +107,20 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
           type="button"
           aria-expanded={isExpanded}
           onClick={() => setIsExpanded(prev => !prev)}
-          className="cursor-pointer rounded-md border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
         >
+          <svg
+            aria-hidden="true"
+            className="h-4 w-4 text-slate-500"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+          </svg>
           Filters{activeAdvancedCount > 0 ? ` (${activeAdvancedCount})` : ''}
         </button>
 
@@ -93,7 +128,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
           type="button"
           onClick={handleReset}
           disabled={isSearching}
-          className="cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+          className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Reset
         </button>
@@ -101,7 +136,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
         <button
           type="submit"
           disabled={isSearching}
-          className="cursor-pointer rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="cursor-pointer rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSearching ? 'Searching...' : 'Search'}
         </button>
@@ -122,7 +157,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
                 type="text"
                 value={venue}
                 onChange={e => setVenue(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
               />
             </div>
 
@@ -137,7 +172,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
                 id="filter-category"
                 value={category}
                 onChange={e => setCategory(e.target.value)}
-                className="mt-1 w-full cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
+                className="mt-1 w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
               >
                 <option value="">All Categories</option>
                 {EVENT_CATEGORIES.map(item => (
@@ -146,6 +181,52 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div ref={statusMenuRef} className="relative">
+              <span className="block text-xs font-medium text-slate-700">Status</span>
+              <button
+                type="button"
+                aria-expanded={statusOpen}
+                onClick={() => setStatusOpen(prev => !prev)}
+                className="mt-1 flex w-full cursor-pointer items-center justify-between rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-left text-sm text-slate-800 transition-colors hover:bg-slate-50"
+              >
+                <span className="truncate">{statusButtonLabel}</span>
+                <svg
+                  aria-hidden="true"
+                  className="ml-2 h-4 w-4 shrink-0 text-slate-500"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+
+              {statusOpen && (
+                <fieldset className="absolute z-20 mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
+                  <legend className="sr-only">Status</legend>
+                  <div className="space-y-1">
+                    {ALL_STATUSES.map(status => (
+                      <label
+                        key={status}
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-100"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={statuses.includes(status)}
+                          onChange={() => toggleStatus(status)}
+                          className="cursor-pointer rounded border-slate-300"
+                        />
+                        {status}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
             </div>
 
             <div>
@@ -160,7 +241,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
                 type="date"
                 value={startDate}
                 onChange={e => setStartDate(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
               />
             </div>
 
@@ -176,64 +257,48 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
                 type="date"
                 value={endDate}
                 onChange={e => setEndDate(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="filter-min-price"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Min Price (INR)
-              </label>
-              <input
-                id="filter-min-price"
-                type="number"
-                min="0"
-                step="0.01"
-                value={minPriceRupees}
-                onChange={e => setMinPriceRupees(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
-              />
-            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label
+                  htmlFor="filter-min-price"
+                  className="block text-xs font-medium text-slate-700"
+                >
+                  Min Price (INR)
+                </label>
+                <input
+                  id="filter-min-price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={minPriceRupees}
+                  onChange={e => setMinPriceRupees(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
+                />
+              </div>
 
-            <div>
-              <label
-                htmlFor="filter-max-price"
-                className="block text-xs font-medium text-slate-700"
-              >
-                Max Price (INR)
-              </label>
-              <input
-                id="filter-max-price"
-                type="number"
-                min="0"
-                step="0.01"
-                value={maxPriceRupees}
-                onChange={e => setMaxPriceRupees(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
-              />
+              <div>
+                <label
+                  htmlFor="filter-max-price"
+                  className="block text-xs font-medium text-slate-700"
+                >
+                  Max Price (INR)
+                </label>
+                <input
+                  id="filter-max-price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={maxPriceRupees}
+                  onChange={e => setMaxPriceRupees(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
+                />
+              </div>
             </div>
           </div>
-
-          <fieldset className="flex flex-wrap items-center gap-4">
-            <legend className="sr-only">Status</legend>
-            {ALL_STATUSES.map(status => (
-              <label
-                key={status}
-                className="inline-flex cursor-pointer items-center gap-1.5 text-sm text-slate-700"
-              >
-                <input
-                  type="checkbox"
-                  checked={statuses.includes(status)}
-                  onChange={() => toggleStatus(status)}
-                  className="cursor-pointer rounded border-slate-300"
-                />
-                {status}
-              </label>
-            ))}
-          </fieldset>
         </div>
       )}
     </form>
