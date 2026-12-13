@@ -199,6 +199,37 @@ describe('POST /api/events', () => {
     expect(createEvent).not.toHaveBeenCalled()
   })
 
+  it('rejects creating an event with a past or current dateTime with 400', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const createEvent = vi.fn()
+    const { app } = createTestApp({ findUser, createEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+    const pastStart = new Date(Date.now() - 60_000).toISOString()
+    const futureEnd = new Date(Date.now() + 3_600_000).toISOString()
+
+    await request(app)
+      .post('/api/events')
+      .set('Cookie', `access_token=${token}`)
+      .send({
+        eventCode: 'EVT-PAST',
+        name: 'Past Event',
+        venue: 'Hall A',
+        category: 'Concert',
+        dateTime: pastStart,
+        endsAt: futureEnd,
+        ticketPrice: 50000,
+        totalSeats: 100,
+      })
+      .expect(400, { error: 'Invalid event details' })
+
+    expect(createEvent).not.toHaveBeenCalled()
+  })
+
   it('creates an event with availableSeats equal to totalSeats and returns 201', async () => {
     const findUser = vi.fn().mockResolvedValue({
       id: 'admin-1',
