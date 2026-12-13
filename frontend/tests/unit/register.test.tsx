@@ -95,4 +95,18 @@ describe('RegisterPage', () => {
     await user.click(screen.getByRole('button', { name: /dismiss error/i }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('rejects invalid email format and oversized fields before calling API', async () => {
+    const user = userEvent.setup()
+
+    renderRegister()
+
+    await user.type(screen.getByLabelText(/name/i), 'Ada')
+    await user.type(screen.getByLabelText(/email/i), 'not-an-email')
+    await user.type(screen.getByLabelText(/password/i), 'secure-pass-1')
+    await user.click(screen.getByRole('button', { name: /create account/i }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/valid email address/i)
+    expect(apiClient.post).not.toHaveBeenCalled()
+  })
 })

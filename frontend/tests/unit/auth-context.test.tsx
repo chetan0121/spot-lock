@@ -119,4 +119,28 @@ describe('AuthContext', () => {
     })
     expect(apiClient.post).toHaveBeenCalledWith('/auth/logout')
   })
+
+  it('clears user state even when logout API call fails', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: { user: { name: 'Ada', role: 'user' } },
+    })
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new Error('Network error'))
+
+    render(
+      <AuthProvider>
+        <AuthHarness />
+      </AuthProvider>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-state')).toHaveTextContent('Ada:user')
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Trigger Logout' }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('user-state')).toHaveTextContent('guest')
+    })
+  })
 })
