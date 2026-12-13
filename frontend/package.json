@@ -1,0 +1,49 @@
+{
+  "name": "spot-lock-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint .",
+    "format": "prettier --ignore-path ../.gitignore --no-error-on-unmatched-pattern --write \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" index.html vite.config.ts vitest.config.ts eslint.config.js package.json tsconfig.json tsconfig.app.json tsconfig.node.json .prettierrc.json",
+    "format:check": "prettier --ignore-path ../.gitignore --no-error-on-unmatched-pattern --check \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" index.html vite.config.ts vitest.config.ts eslint.config.js package.json tsconfig.json tsconfig.app.json tsconfig.node.json .prettierrc.json"
+  },
+  "dependencies": {
+    "axios": "^1.13.2",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.13.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.1.18",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "@vitejs/plugin-react": "^5.1.1",
+    "@vitest/coverage-v8": "^4.0.18",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.5.0",
+    "globals": "^17.15.0",
+    "jsdom": "^28.1.0",
+    "prettier": "^3.6.2",
+    "tailwindcss": "^4.1.18",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^4.0.18"
+  }
+}
