@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken'
 import { z } from 'zod'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
+import { isUniqueConstraintError } from '../../utils/prisma-errors.ts'
 
 const loginSchema = z.object({
   email: z
@@ -26,12 +27,6 @@ type AuthRouterDependencies = {
   prisma: PrismaClient
   jwtSecret: string
   isProduction: boolean
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002'
-  )
 }
 
 function getAccessCookieOptions(isProduction: boolean) {

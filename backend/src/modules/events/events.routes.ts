@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 import { requireRole } from '../../middlewares/role.middleware.ts'
+import { isUniqueConstraintError } from '../../utils/prisma-errors.ts'
 
 const createEventSchema = z
   .object({
@@ -22,12 +23,6 @@ const createEventSchema = z
 export type EventsRouterDependencies = {
   prisma: PrismaClient
   jwtSecret: string
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002'
-  )
 }
 
 export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependencies): Router {
