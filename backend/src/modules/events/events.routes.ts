@@ -139,6 +139,11 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
       await prisma.event.delete({ where: { id: parsedId.data } })
       res.status(200).json({ message: 'Event deleted' })
     } catch (error) {
+      if (isRecordNotFoundError(error)) {
+        res.status(404).json({ error: 'Event not found' })
+        return
+      }
+
       next(error)
     }
   })
