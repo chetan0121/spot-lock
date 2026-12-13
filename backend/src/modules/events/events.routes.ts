@@ -170,6 +170,11 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
       })
       res.status(200).json({ event })
     } catch (error) {
+      if (isRecordNotFoundError(error)) {
+        res.status(404).json({ error: 'Event not found' })
+        return
+      }
+
       next(error)
     }
   })
