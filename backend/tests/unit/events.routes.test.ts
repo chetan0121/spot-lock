@@ -344,6 +344,32 @@ describe('GET /api/events/search', () => {
       orderBy: { dateTime: 'asc' },
     })
   })
+
+  it('supports a single status string and one-sided date/price bounds', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const findManyEvents = vi.fn().mockResolvedValue([])
+    const { app } = createTestApp({ findUser, findManyEvents })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .get('/api/events/search?startDate=2026-12-01T00:00:00Z&minPrice=1000&status=Available')
+      .set('Cookie', `access_token=${token}`)
+      .expect(200, { events: [] })
+
+    expect(findManyEvents).toHaveBeenCalledWith({
+      where: {
+        dateTime: { gte: new Date('2026-12-01T00:00:00Z') },
+        ticketPrice: { gte: 1000 },
+        OR: [{ dateTime: { gt: expect.any(Date) }, availableSeats: { gt: 0 } }],
+      },
+      orderBy: { dateTime: 'asc' },
+    })
+  })
 })
 
 describe('PUT /api/events/:id', () => {

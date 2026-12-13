@@ -51,4 +51,19 @@ describe('environment configuration', () => {
       'postgresql://spot_lock:custom-pass@localhost:5432/spot_lock?schema=public'
     )
   })
+
+  it('derives TEST_DATABASE_URL from TEST_POSTGRES_* and returns undefined when incomplete', async () => {
+    const { resolveDatabaseUrl, resolveTestDatabaseUrl } =
+      await import('../../src/config/database-url.ts')
+
+    expect(
+      resolveTestDatabaseUrl({
+        TEST_POSTGRES_USER: 'test_user',
+        TEST_POSTGRES_PASSWORD: 'test-pass',
+        TEST_POSTGRES_DB: 'spot_lock_test',
+      })
+    ).toBe('postgresql://test_user:test-pass@localhost:5433/spot_lock_test?schema=public')
+
+    expect(resolveDatabaseUrl({})).toBeUndefined()
+  })
 })
