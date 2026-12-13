@@ -4,10 +4,18 @@ import { getApiErrorMessage } from '../api/client.ts'
 import type { BookingItem } from '../types/index.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
 
+function isCancellationEligible(booking: BookingItem, now: Date = new Date()): boolean {
+  if (booking.status !== 'confirmed' || !booking.event) {
+    return false
+  }
+  return new Date(booking.event.dateTime) > now
+}
+
 export function MyBookingsPage() {
   const [bookings, setBookings] = useState<BookingItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [cancellingId, setCancellingId] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -35,6 +43,21 @@ export function MyBookingsPage() {
     }
   }, [])
 
+  async function handleCancel(bookingId: string) {
+    setError(null)
+    setCancellingId(bookingId)
+    try {
+      const updated = await bookingsApi.cancelBooking(bookingId)
+      setBookings(prev =>
+        prev.map(item => (item.id === bookingId ? { ...item, status: updated.status } : item))
+      )
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to cancel booking'))
+    } finally {
+      setCancellingId(null)
+    }
+  }
+
   return (
     <section className="space-y-6">
       <h2 className="text-xl font-semibold text-slate-900">My Bookings</h2>
@@ -53,7 +76,7 @@ export function MyBookingsPage() {
         </p>
       )}
 
-      {!isLoading && !error && bookings.length > 0 && (
+      {!isLoading && bookings.length > 0 && (
         <div className="space-y-4">
           {bookings.map(booking => (
             <article
@@ -88,6 +111,17 @@ export function MyBookingsPage() {
                   {formatPaiseToInr(booking.totalPrice)}
                 </p>
               </div>
+
+              {isCancellationEligible(booking) && (
+                <button
+                  type="button"
+                  disabled={cancellingId === booking.id}
+                  onClick={() => void handleCancel(booking.id)}
+                  className="rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                >
+                  {cancellingId === booking.id ? 'Cancelling...' : 'Cancel Booking'}
+                </button>
+              )}
             </article>
           ))}
         </div>

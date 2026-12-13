@@ -20,4 +20,8 @@ export const bookingsApi = {
     })
     return response.data.booking
   },
+  async cancelBooking(bookingId: string): Promise<BookingItem> {
+    const response = await apiClient.post<BookingResponse>(`/bookings/${bookingId}/cancel`)
+    return response.data.booking
+  },
 }
