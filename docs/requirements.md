@@ -12,7 +12,7 @@ Build an event ticket-booking application for users and administrators. It must 
 
 - Register and log in.
 - Browse upcoming events.
-- Search/filter by name, venue, category, date range, and price range. Optional later: add sorting and event-status filters for Available, Started, and Full.
+- Search/filter across all non-deleted events by name, venue, category, date range, price range, and multi-select status checkboxes (`Available`, `Full`, `Started`, `Ended`, `Cancelled`). Multiple selected statuses combine with OR logic; other search criteria combine with AND logic; no selected status applies no status restriction.
 - Choose a ticket quantity and book an event. Disable the Book button when the event is sold out or has already started.
 - View personal bookings.
 - Cancel an eligible booking.
@@ -32,8 +32,8 @@ Build an event ticket-booking application for users and administrators. It must 
 | POST | `/api/auth/logout` | Public | Clear the access cookie |
 | GET | `/api/auth/me` | Authenticated | Check session and return current user's `name` |
 | POST | `/api/events` | Admin | Create an event |
-| GET | `/api/events` | Authenticated | List upcoming events |
-| GET | `/api/events/search` | Authenticated | Search/filter events |
+| GET | `/api/events` | Authenticated | List upcoming events only |
+| GET | `/api/events/search` | Authenticated | Search/filter across all non-deleted events |
 | PUT | `/api/events/:id` | Admin | Update an event |
 | DELETE | `/api/events/:id` | Admin | Delete an event |
 | POST | `/api/events/:id/book` | Authenticated | Book tickets |
@@ -72,10 +72,12 @@ The `tickets` and `seats` values must be positive whole numbers. Booking validat
 - Name
 - Venue
 - Category
-- Date/time
+- Date/time (start, IST)
+- End date/time (`endsAt`, IST, must be after start date/time)
 - Ticket price (integer paise, INR)
 - Total seats
 - Available seats
+- Cancelled status (`isCancelled`, explicit boolean; `Available`, `Full`, `Started`, and `Ended` are derived from dates and seat availability)
 
 **Booking**
 - ID
@@ -97,7 +99,9 @@ Use database foreign keys for the user and event relationships. Store the bookin
 - Updating an event to another event's code is rejected.
 - Updating an event while retaining its own existing code is allowed.
 - Only admins can create, update, delete, or add seats.
-- Event discovery returns upcoming events; search filters combine correctly.
+- Event discovery (`GET /api/events`) returns upcoming events only; `GET /api/events/search` searches all non-deleted events (upcoming, started, ended, full, and cancelled).
+- Event search supports name, venue, category, date range, price range, and multi-select status (`Available`, `Full`, `Started`, `Ended`, `Cancelled`). Multiple selected statuses use OR logic; other criteria use AND logic; empty status selection applies no status filter.
+- `Available`, `Full`, `Started`, and `Ended` are derived from event start/end dates (`dateTime`, `endsAt`) and `availableSeats`; `Cancelled` is stored explicitly, and cancelled events must not accept new bookings.
 
 ### Booking rules
 
