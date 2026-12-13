@@ -23,3 +23,22 @@ export function formatPaiseToInr(paise: number): string {
 export function formatIstDateTime(isoString: string): string {
   return istDateTimeFormatter.format(new Date(isoString))
 }
+
+export function toIstInputValue(isoString: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date(isoString))
+
+  const get = (type: string) => parts.find(p => p.type === type)?.value ?? ''
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`
+}
+
+export function toIstIsoString(localInput: string): string {
+  return localInput.length === 16 ? `${localInput}:00+05:30` : `${localInput}+05:30`
+}
