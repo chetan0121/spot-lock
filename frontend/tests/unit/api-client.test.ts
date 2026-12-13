@@ -1,11 +1,20 @@
 import { AxiosError, AxiosHeaders } from 'axios'
 import { describe, expect, it } from 'vitest'
-import { apiClient, getApiErrorMessage } from '../../src/api/client.ts'
+import { apiClient, getApiErrorMessage, resolveApiBaseUrl } from '../../src/api/client.ts'
 
 describe('apiClient', () => {
   it('uses relative /api baseURL and sends credentials', () => {
     expect(apiClient.defaults.baseURL).toBe('/api')
     expect(apiClient.defaults.withCredentials).toBe(true)
+  })
+
+  it('resolves /api when env URL is empty and appends /api for backend origins', () => {
+    expect(resolveApiBaseUrl(undefined)).toBe('/api')
+    expect(resolveApiBaseUrl('')).toBe('/api')
+    expect(resolveApiBaseUrl('   ')).toBe('/api')
+    expect(resolveApiBaseUrl('https://api.example.com')).toBe('https://api.example.com/api')
+    expect(resolveApiBaseUrl('https://api.example.com/')).toBe('https://api.example.com/api')
+    expect(resolveApiBaseUrl('https://api.example.com/api')).toBe('https://api.example.com/api')
   })
 })
 
