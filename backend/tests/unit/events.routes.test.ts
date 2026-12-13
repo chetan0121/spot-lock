@@ -379,6 +379,30 @@ describe('GET /api/events/search', () => {
     expect(findManyEvents).not.toHaveBeenCalled()
   })
 
+  it('rejects search price filters above 10,000,000 paise with 400', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const findManyEvents = vi.fn()
+    const { app } = createTestApp({ findUser, findManyEvents })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .get('/api/events/search?minPrice=10000001')
+      .set('Cookie', `access_token=${token}`)
+      .expect(400, { error: 'Invalid search filters' })
+
+    await request(app)
+      .get('/api/events/search?maxPrice=3000000000')
+      .set('Cookie', `access_token=${token}`)
+      .expect(400, { error: 'Invalid search filters' })
+
+    expect(findManyEvents).not.toHaveBeenCalled()
+  })
+
   it('combines name, venue, category, date range, and price range filters with AND', async () => {
     const findUser = vi.fn().mockResolvedValue({
       id: 'user-1',
