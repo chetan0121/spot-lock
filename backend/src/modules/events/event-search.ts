@@ -11,7 +11,15 @@ export const EVENT_CATEGORIES = [
   'Other',
 ] as const
 
-export const eventCategorySchema = z.string().trim().pipe(z.enum(EVENT_CATEGORIES))
+const categoryByLowerCase = new Map<string, (typeof EVENT_CATEGORIES)[number]>(
+  EVENT_CATEGORIES.map(category => [category.toLowerCase(), category])
+)
+
+export const eventCategorySchema = z
+  .string()
+  .trim()
+  .transform(value => categoryByLowerCase.get(value.toLowerCase()) ?? value)
+  .pipe(z.enum(EVENT_CATEGORIES))
 
 const eventStatusSchema = z.enum(['Available', 'Full', 'Started', 'Done'])
 
