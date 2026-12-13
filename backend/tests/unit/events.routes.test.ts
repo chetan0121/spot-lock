@@ -155,6 +155,50 @@ describe('POST /api/events', () => {
     expect(createEvent).not.toHaveBeenCalled()
   })
 
+  it('rejects ticketPrice above 10,000,000 paise or totalSeats above 1,000,000 with 400', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const createEvent = vi.fn()
+    const { app } = createTestApp({ findUser, createEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/events')
+      .set('Cookie', `access_token=${token}`)
+      .send({
+        eventCode: 'EVT-MAX-PRICE',
+        name: 'Expensive Event',
+        venue: 'Hall A',
+        category: 'Concert',
+        dateTime: '2026-12-20T18:00:00+05:30',
+        endsAt: '2026-12-20T20:00:00+05:30',
+        ticketPrice: 10_000_001,
+        totalSeats: 100,
+      })
+      .expect(400, { error: 'Invalid event details' })
+
+    await request(app)
+      .post('/api/events')
+      .set('Cookie', `access_token=${token}`)
+      .send({
+        eventCode: 'EVT-MAX-SEATS',
+        name: 'Huge Event',
+        venue: 'Stadium',
+        category: 'Sports',
+        dateTime: '2026-12-20T18:00:00+05:30',
+        endsAt: '2026-12-20T20:00:00+05:30',
+        ticketPrice: 50000,
+        totalSeats: 1_000_001,
+      })
+      .expect(400, { error: 'Invalid event details' })
+
+    expect(createEvent).not.toHaveBeenCalled()
+  })
+
   it('creates an event with availableSeats equal to totalSeats and returns 201', async () => {
     const findUser = vi.fn().mockResolvedValue({
       id: 'admin-1',
