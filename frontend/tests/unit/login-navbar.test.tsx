@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError, AxiosHeaders } from 'axios'
 import { MemoryRouter } from 'react-router-dom'
@@ -127,5 +127,49 @@ describe('Login, Navbar, and route guards', () => {
 
     await user.click(screen.getByRole('button', { name: /dismiss error/i }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('toggles mobile navigation menu for admin and supports mobile logout', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: { user: { name: 'Ada Admin', role: 'admin' } },
+    })
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [] } })
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { message: 'Logged out' } })
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: /toggle navigation menu/i })
+      ).toBeInTheDocument()
+    })
+
+    const toggle = screen.getByRole('button', { name: /toggle navigation menu/i })
+    await user.click(toggle)
+
+    const mobileNav = screen.getByRole('navigation', { name: /mobile navigation/i })
+    expect(within(mobileNav).getByRole('link', { name: /^events$/i })).toBeInTheDocument()
+    expect(within(mobileNav).getByRole('link', { name: /my bookings/i })).toBeInTheDocument()
+    expect(within(mobileNav).getByRole('link', { name: /^admin$/i })).toBeInTheDocument()
+
+    await user.click(within(mobileNav).getByRole('link', { name: /^events$/i }))
+    expect(
+      screen.queryByRole('navigation', { name: /mobile navigation/i })
+    ).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    const logoutButtons = screen.getAllByRole('button', { name: /logout/i })
+    const mobileLogout = logoutButtons.at(-1)
+    expect(mobileLogout).toBeDefined()
+    await user.click(mobileLogout!)
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument()
+    })
   })
 })
