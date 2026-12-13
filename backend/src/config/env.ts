@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { resolveDatabaseUrl } from './database-url.ts'
 
 const environmentSchema = z.object({
   DATABASE_URL: z.url(),
@@ -9,7 +8,4 @@ const environmentSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
 })
 
-export const env = environmentSchema.parse({
-  ...process.env,
-  DATABASE_URL: resolveDatabaseUrl(process.env),
-})
+export const env = environmentSchema.parse(process.env)
