@@ -136,6 +136,10 @@ describe('AdminPage event management', () => {
     })
 
     await user.click(screen.getByRole('button', { name: /delete/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(apiClient.delete).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: /confirm delete/i }))
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
         'Cannot delete an event with existing bookings'
@@ -145,14 +149,15 @@ describe('AdminPage event management', () => {
     await user.click(screen.getByRole('button', { name: /dismiss error/i }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /delete/i }))
+    await user.click(screen.getByRole('button', { name: /confirm delete/i }))
     await waitFor(() => {
       expect(screen.queryByText('React Summit India')).not.toBeInTheDocument()
     })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(apiClient.delete).toHaveBeenCalledWith('/events/evt-1')
   })
 
-  it('validates and adds seats to an event via POST /api/events/:id/add-seats', async () => {
+  it('validates and adds seats via Add Seats stepper popup and POST /api/events/:id/add-seats', async () => {
     const user = userEvent.setup()
     const existing = buildEvent()
     const updated = buildEvent({ totalSeats: 125, availableSeats: 67 })
@@ -166,20 +171,27 @@ describe('AdminPage event management', () => {
       expect(screen.getByText(/42 \/ 100 seats/i)).toBeInTheDocument()
     })
 
+    await user.click(screen.getByRole('button', { name: /add seats/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
     const addSeatsInput = screen.getByLabelText(/seats to add/i)
     await user.clear(addSeatsInput)
     await user.type(addSeatsInput, '0')
-    await user.click(screen.getByRole('button', { name: /add seats/i }))
+    await user.click(screen.getByRole('button', { name: /confirm add seats/i }))
     expect(screen.getByRole('alert')).toHaveTextContent(/at least 1/i)
     expect(apiClient.post).not.toHaveBeenCalled()
 
+    await user.click(screen.getByRole('button', { name: /increase seats/i }))
+    expect(addSeatsInput).toHaveValue(1)
+
     await user.clear(addSeatsInput)
     await user.type(addSeatsInput, '25')
-    await user.click(screen.getByRole('button', { name: /add seats/i }))
+    await user.click(screen.getByRole('button', { name: /confirm add seats/i }))
 
     await waitFor(() => {
       expect(screen.getByText(/67 \/ 125 seats/i)).toBeInTheDocument()
     })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(apiClient.post).toHaveBeenCalledWith('/events/evt-1/add-seats', { seats: 25 })
   })
 
