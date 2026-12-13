@@ -69,3 +69,13 @@ Follow one Red-Green-Refactor cycle at a time.
 - Keep updates concise.
 - State the current TDD phase.
 - Complete only the requested phase, then stop and wait for instructions.
+
+## 8. Session Learnings & Project Conventions
+- **Shell & Cross-Platform Scripts:** On Windows PowerShell, use `npm.cmd` / `npx.cmd` when `npm.ps1` is blocked. Use forward slashes (`../.gitignore`) in `package.json` scripts and `--env-file-if-exists=.env` in Node scripts so they run identically on Windows and Linux CI.
+- **Git Commit Format:** Use `git commit --cleanup=verbatim -F -` with **two empty lines** before `Co-authored-by: Antigravity <noreply@google.com>`. Do not write redundant "with assistance from Antigravity" text in the commit body.
+- **Safe Edits & RED Tests:** Include unique surrounding context in `edit_file` targets so a single edit never hits multiple blocks. For a new module's first RED test, add a minimal pass-through/no-op stub so Vitest fails for the expected behavioral assertion rather than a missing-module error.
+- **API & Product Conventions (for Frontend & Backend):**
+  - Status codes: `400` invalid input, `404` missing resource, `409` state/capacity conflict.
+  - Currency is INR in integer **paise**; event `dateTime` and `endsAt` are in **IST (`Asia/Kolkata`)** with no user/admin timezone switching.
+  - Event statuses are derived (`Available`, `Full`, `Started`, `Done`); event cancellation is out of scope (only booking cancellation exists).
+  - `GET /api/auth/me` currently returns `{ user: { name } }` only — ask the user before changing it if frontend reload needs `role`.
