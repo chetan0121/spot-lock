@@ -88,7 +88,8 @@ Booking and cancellation must be atomic, using Prisma transactions and condition
 Approved product rules:
 - Deleting an event (`DELETE /api/events/:id`) is allowed only when no booking records exist for that event; if any confirmed or cancelled bookings exist, reject with `409 Conflict`.
 - Currency is Indian Rupee (INR) stored as integer paise; event date/time values (`dateTime`, `endsAt`) are stored and handled in IST (`Asia/Kolkata`, UTC+05:30) without user/admin time-zone switching.
-- Event `Cancelled` status is stored explicitly (`isCancelled`), while `Available`, `Full`, `Started`, and `Ended` are derived from `dateTime`, `endsAt`, and `availableSeats`. Cancelled events must not accept new bookings.
+- Event statuses (`Available`, `Full`, `Started`, `Done`) are derived from `dateTime`, `endsAt`, and `availableSeats`. Event cancellation is out of scope; only individual booking cancellation is supported.
+- `PUT /api/events/:id` must not modify `totalSeats` or `availableSeats`; `POST /api/events/:id/add-seats` atomically increments both `totalSeats` and `availableSeats`.
 
 ## 7. Testing architecture
 
