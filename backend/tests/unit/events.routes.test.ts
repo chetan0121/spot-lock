@@ -798,8 +798,18 @@ describe('POST /api/events/:id/add-seats', () => {
     })
     const eventId = '11111111-1111-4111-8111-111111111111'
     const updatedEvent = { id: eventId, totalSeats: 125, availableSeats: 105 }
-    const updateEvent = vi.fn().mockResolvedValue(updatedEvent)
-    const { app } = createTestApp({ findUser, updateEvent })
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 })
+    const tx = {
+      event: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValueOnce({ id: eventId, totalSeats: 100 })
+          .mockResolvedValueOnce(updatedEvent),
+        updateMany,
+      },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    const { app } = createTestApp({ findUser, transaction })
     const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
 
     await request(app)
@@ -808,8 +818,11 @@ describe('POST /api/events/:id/add-seats', () => {
       .send({ seats: 25 })
       .expect(200, { event: updatedEvent })
 
-    expect(updateEvent).toHaveBeenCalledWith({
-      where: { id: eventId },
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        id: eventId,
+        totalSeats: { lte: 1_000_000 - 25 },
+      },
       data: {
         totalSeats: { increment: 25 },
         availableSeats: { increment: 25 },
@@ -824,9 +837,14 @@ describe('POST /api/events/:id/add-seats', () => {
       email: 'admin@example.com',
       role: 'admin',
     })
-    const notFoundError = Object.assign(new Error('not found'), { code: 'P2025' })
-    const updateEvent = vi.fn().mockRejectedValue(notFoundError)
-    const { app, forwardedErrors } = createTestApp({ findUser, updateEvent })
+    const tx = {
+      event: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        updateMany: vi.fn(),
+      },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    const { app, forwardedErrors } = createTestApp({ findUser, transaction })
     const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
 
     await request(app)
@@ -836,6 +854,32 @@ describe('POST /api/events/:id/add-seats', () => {
       .expect(404, { error: 'Event not found' })
 
     expect(forwardedErrors).toHaveLength(0)
+  })
+
+  it('rejects add-seats with 409 Conflict when totalSeats would exceed 1,000,000', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const eventId = '11111111-1111-4111-8111-111111111111'
+    const updateMany = vi.fn().mockResolvedValue({ count: 0 })
+    const tx = {
+      event: {
+        findUnique: vi.fn().mockResolvedValue({ id: eventId, totalSeats: 999_990 }),
+        updateMany,
+      },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post(`/api/events/${eventId}/add-seats`)
+      .set('Cookie', `access_token=${token}`)
+      .send({ seats: 20 })
+      .expect(409, { error: 'Total seats cannot exceed 1,000,000' })
   })
 })
 
