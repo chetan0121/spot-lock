@@ -155,7 +155,7 @@ describe('POST /api/events', () => {
     expect(createEvent).not.toHaveBeenCalled()
   })
 
-  it('rejects ticketPrice above 10,000,000 paise or totalSeats above 1,000,000 with 400', async () => {
+  it('rejects ticketPrice above 10,000,000 paise or totalSeats above 10,000,000 with 400', async () => {
     const findUser = vi.fn().mockResolvedValue({
       id: 'admin-1',
       name: 'Admin User',
@@ -192,7 +192,7 @@ describe('POST /api/events', () => {
         dateTime: '2026-12-20T18:00:00+05:30',
         endsAt: '2026-12-20T20:00:00+05:30',
         ticketPrice: 50000,
-        totalSeats: 1_000_001,
+        totalSeats: 10_000_001,
       })
       .expect(400, { error: 'Invalid event details' })
 
@@ -769,7 +769,7 @@ describe('POST /api/events/:id/add-seats', () => {
     expect(updateEvent).not.toHaveBeenCalled()
   })
 
-  it('rejects adding more than 1,000,000 seats in one request with 400', async () => {
+  it('rejects adding more than 10,000,000 seats in one request with 400', async () => {
     const findUser = vi.fn().mockResolvedValue({
       id: 'admin-1',
       name: 'Admin User',
@@ -783,7 +783,7 @@ describe('POST /api/events/:id/add-seats', () => {
     await request(app)
       .post('/api/events/11111111-1111-4111-8111-111111111111/add-seats')
       .set('Cookie', `access_token=${token}`)
-      .send({ seats: 1_000_001 })
+      .send({ seats: 10_000_001 })
       .expect(400, { error: 'Invalid seat count' })
 
     expect(transaction).not.toHaveBeenCalled()
@@ -821,7 +821,7 @@ describe('POST /api/events/:id/add-seats', () => {
     expect(updateMany).toHaveBeenCalledWith({
       where: {
         id: eventId,
-        totalSeats: { lte: 1_000_000 - 25 },
+        totalSeats: { lte: 10_000_000 - 25 },
       },
       data: {
         totalSeats: { increment: 25 },
@@ -856,7 +856,7 @@ describe('POST /api/events/:id/add-seats', () => {
     expect(forwardedErrors).toHaveLength(0)
   })
 
-  it('rejects add-seats with 409 Conflict when totalSeats would exceed 1,000,000', async () => {
+  it('rejects add-seats with 409 Conflict when totalSeats would exceed 10,000,000', async () => {
     const findUser = vi.fn().mockResolvedValue({
       id: 'admin-1',
       name: 'Admin User',
@@ -867,7 +867,7 @@ describe('POST /api/events/:id/add-seats', () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 0 })
     const tx = {
       event: {
-        findUnique: vi.fn().mockResolvedValue({ id: eventId, totalSeats: 999_990 }),
+        findUnique: vi.fn().mockResolvedValue({ id: eventId, totalSeats: 9_999_990 }),
         updateMany,
       },
     }
@@ -879,7 +879,7 @@ describe('POST /api/events/:id/add-seats', () => {
       .post(`/api/events/${eventId}/add-seats`)
       .set('Cookie', `access_token=${token}`)
       .send({ seats: 20 })
-      .expect(409, { error: 'Total seats cannot exceed 1,000,000' })
+      .expect(409, { error: 'Total seats cannot exceed 10,000,000' })
   })
 })
 
@@ -904,24 +904,81 @@ describe('POST /api/events/:id/book', () => {
     expect(transaction).not.toHaveBeenCalled()
   })
 
-  it('rejects booking more than 200 tickets in a single transaction with 400', async () => {
+  it('allows booking more than 200 tickets when total price is within 2,000,000,000 paise', async () => {
     const findUser = vi.fn().mockResolvedValue({
       id: 'user-1',
       name: 'Normal User',
       email: 'user@example.com',
       role: 'user',
     })
-    const transaction = vi.fn()
+    const eventId = '11111111-1111-4111-8111-111111111111'
+    const booking = {
+      id: 'booking-250',
+      userId: 'user-1',
+      eventId,
+      tickets: 250,
+      totalPrice: 250_000,
+      status: 'confirmed',
+    }
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 })
+    const createBooking = vi.fn().mockResolvedValue(booking)
+    const tx = {
+      event: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: eventId,
+          dateTime: new Date(Date.now() + 3_600_000),
+          ticketPrice: 1000,
+          availableSeats: 500,
+        }),
+        updateMany,
+      },
+      booking: { create: createBooking },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
     const { app } = createTestApp({ findUser, transaction })
     const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
 
     await request(app)
-      .post('/api/events/11111111-1111-4111-8111-111111111111/book')
+      .post(`/api/events/${eventId}/book`)
+      .set('Cookie', `access_token=${token}`)
+      .send({ tickets: 250 })
+      .expect(201, { booking })
+  })
+
+  it('rejects booking when total price exceeds 2,000,000,000 paise with 409', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const eventId = '11111111-1111-4111-8111-111111111111'
+    const updateMany = vi.fn()
+    const createBooking = vi.fn()
+    const tx = {
+      event: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: eventId,
+          dateTime: new Date(Date.now() + 3_600_000),
+          ticketPrice: 10_000_000,
+          availableSeats: 500,
+        }),
+        updateMany,
+      },
+      booking: { create: createBooking },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post(`/api/events/${eventId}/book`)
       .set('Cookie', `access_token=${token}`)
       .send({ tickets: 201 })
-      .expect(400, { error: 'Invalid booking details' })
+      .expect(409, { error: 'Booking total exceeds maximum allowed amount' })
 
-    expect(transaction).not.toHaveBeenCalled()
+    expect(updateMany).not.toHaveBeenCalled()
+    expect(createBooking).not.toHaveBeenCalled()
   })
 
   it('returns 404 when booking a non-existent event', async () => {
