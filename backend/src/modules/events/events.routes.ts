@@ -4,6 +4,7 @@ import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 import { requireRole } from '../../middlewares/role.middleware.ts'
 import { isRecordNotFoundError, isUniqueConstraintError } from '../../utils/prisma-errors.ts'
+import { bookEventTickets } from '../bookings/bookings.service.ts'
 import { buildEventSearchWhere, searchEventsQuerySchema } from './event-search.ts'
 
 const eventIdSchema = z.uuid()
@@ -189,15 +190,30 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
   })
 
-  router.post('/:id/book', authenticate, (req, res) => {
+  router.post('/:id/book', authenticate, async (req, res, next) => {
     const parsedId = eventIdSchema.safeParse(req.params.id)
     const parsedBody = bookEventSchema.safeParse(req.body)
-    if (!parsedId.success || !parsedBody.success) {
+    if (!parsedId.success || !parsedBody.success || !req.user) {
       res.status(400).json({ error: 'Invalid booking details' })
       return
     }
 
-    res.status(201).end()
+    try {
+      const result = await bookEventTickets({
+        prisma,
+        userId: req.user.id,
+        eventId: parsedId.data,
+        tickets: parsedBody.data.tickets,
+      })
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error })
+        return
+      }
+
+      res.status(201).json({ booking: result.booking })
+    } catch (error) {
+      next(error)
+    }
   })
 
   return router

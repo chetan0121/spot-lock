@@ -1,0 +1,30 @@
+import type { PrismaClient } from '../../generated/prisma/client.ts'
+
+export type BookEventInput = {
+  prisma: PrismaClient
+  userId: string
+  eventId: string
+  tickets: number
+}
+
+export type BookEventResult =
+  | { ok: true; status: 201; booking: unknown }
+  | { ok: false; status: 404 | 409; error: string }
+
+export async function bookEventTickets({
+  prisma,
+  userId,
+  eventId,
+  tickets,
+}: BookEventInput): Promise<BookEventResult> {
+  void userId
+  void tickets
+  return prisma.$transaction(async tx => {
+    const event = await tx.event.findUnique({ where: { id: eventId } })
+    if (!event) {
+      return { ok: false, status: 404, error: 'Event not found' }
+    }
+
+    return { ok: true, status: 201, booking: null }
+  })
+}
