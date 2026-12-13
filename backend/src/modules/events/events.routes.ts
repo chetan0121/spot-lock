@@ -6,17 +6,29 @@ import { requireRole } from '../../middlewares/role.middleware.ts'
 import { isUniqueConstraintError } from '../../utils/prisma-errors.ts'
 import { buildEventSearchWhere, searchEventsQuerySchema } from './event-search.ts'
 
+const eventIdSchema = z.uuid()
+
+const eventBaseFields = {
+  eventCode: z.string().trim().min(1).max(64),
+  name: z.string().trim().min(1).max(150),
+  venue: z.string().trim().min(1).max(150),
+  category: z.string().trim().min(1).max(80),
+  dateTime: z.coerce.date(),
+  endsAt: z.coerce.date(),
+  ticketPrice: z.number().int().min(0),
+}
+
 const createEventSchema = z
   .object({
-    eventCode: z.string().trim().min(1).max(64),
-    name: z.string().trim().min(1).max(150),
-    venue: z.string().trim().min(1).max(150),
-    category: z.string().trim().min(1).max(80),
-    dateTime: z.coerce.date(),
-    endsAt: z.coerce.date(),
-    ticketPrice: z.number().int().min(0),
+    ...eventBaseFields,
     totalSeats: z.number().int().min(1),
   })
+  .refine(data => data.endsAt > data.dateTime, {
+    message: 'endsAt must be after dateTime',
+  })
+
+const updateEventSchema = z
+  .object(eventBaseFields)
   .refine(data => data.endsAt > data.dateTime, {
     message: 'endsAt must be after dateTime',
   })
@@ -88,7 +100,14 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
   })
 
-  router.put('/:id', authenticate, requireRole('admin'), (_req, res) => {
+  router.put('/:id', authenticate, requireRole('admin'), (req, res) => {
+    const parsedId = eventIdSchema.safeParse(req.params.id)
+    const parsedBody = updateEventSchema.safeParse(req.body)
+    if (!parsedId.success || !parsedBody.success) {
+      res.status(400).json({ error: 'Invalid event details' })
+      return
+    }
+
     res.status(200).end()
   })
 
