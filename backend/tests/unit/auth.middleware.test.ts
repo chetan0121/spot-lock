@@ -1,0 +1,34 @@
+import cookieParser from 'cookie-parser'
+import express from 'express'
+import { describe, expect, it, vi } from 'vitest'
+import request from 'supertest'
+import type { PrismaClient } from '../../src/generated/prisma/client.ts'
+import { createAuthMiddleware } from '../../src/middlewares/auth.middleware.ts'
+
+const testJwtSecret = 'unit-test-secret-that-is-long-enough-for-jwt-signing'
+
+function createTestApp(findUnique = vi.fn()) {
+  const prisma = {
+    user: { findUnique },
+  } as unknown as PrismaClient
+
+  const app = express()
+  app.use(cookieParser())
+  app.use(createAuthMiddleware({ prisma, jwtSecret: testJwtSecret }))
+  app.get('/protected', (_req, res) => {
+    res.status(200).json({ ok: true })
+  })
+
+  return { app, findUnique }
+}
+
+describe('authentication middleware', () => {
+  it('rejects requests missing the access_token cookie with 401', async () => {
+    const findUnique = vi.fn()
+    const { app } = createTestApp(findUnique)
+
+    await request(app).get('/protected').expect(401, { error: 'Authentication required' })
+
+    expect(findUnique).not.toHaveBeenCalled()
+  })
+})
