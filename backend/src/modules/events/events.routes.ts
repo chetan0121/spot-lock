@@ -140,6 +140,12 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
 
     try {
+      const existingBookings = await prisma.booking.count({ where: { eventId: parsedId.data } })
+      if (existingBookings > 0) {
+        res.status(409).json({ error: 'Cannot delete an event with existing bookings' })
+        return
+      }
+
       await prisma.event.delete({ where: { id: parsedId.data } })
       res.status(200).json({ message: 'Event deleted' })
     } catch (error) {
