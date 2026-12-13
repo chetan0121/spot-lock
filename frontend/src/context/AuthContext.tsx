@@ -25,6 +25,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
+    const handleUnauthorized = () => {
+      setUser(null)
+    }
+    window.addEventListener('spotlock:unauthorized', handleUnauthorized)
 
     authApi
       .me()
@@ -46,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       cancelled = true
+      window.removeEventListener('spotlock:unauthorized', handleUnauthorized)
     }
   }, [])
 
