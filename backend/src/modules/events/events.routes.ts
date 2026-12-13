@@ -1,12 +1,19 @@
 import { Router } from 'express'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
+import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 
 export type EventsRouterDependencies = {
   prisma: PrismaClient
   jwtSecret: string
 }
 
-export function createEventsRouter(_deps: EventsRouterDependencies): Router {
-  void _deps
-  return Router()
+export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependencies): Router {
+  const router = Router()
+  const authenticate = createAuthMiddleware({ prisma, jwtSecret })
+
+  router.post('/', authenticate, (_req, res) => {
+    res.status(201).end()
+  })
+
+  return router
 }
