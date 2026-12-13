@@ -63,18 +63,16 @@ export const eventsApi = {
     const response = await apiClient.get<EventsResponse>(url)
     return response.data.events
   },
-  async createEvent(_payload: CreateEventPayload): Promise<EventItem> {
-    void _payload
-    throw new Error('Not implemented')
+  async createEvent(payload: CreateEventPayload): Promise<EventItem> {
+    const response = await apiClient.post<EventResponse>('/events', payload)
+    return response.data.event
   },
-  async updateEvent(_eventId: string, _payload: UpdateEventPayload): Promise<EventItem> {
-    void _eventId
-    void _payload
-    throw new Error('Not implemented')
+  async updateEvent(eventId: string, payload: UpdateEventPayload): Promise<EventItem> {
+    const response = await apiClient.put<EventResponse>(`/events/${eventId}`, payload)
+    return response.data.event
   },
-  async deleteEvent(_eventId: string): Promise<void> {
-    void _eventId
-    throw new Error('Not implemented')
+  async deleteEvent(eventId: string): Promise<void> {
+    await apiClient.delete(`/events/${eventId}`)
   },
   async addSeats(_eventId: string, _seats: number): Promise<EventItem> {
     void _eventId
