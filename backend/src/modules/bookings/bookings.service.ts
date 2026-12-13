@@ -81,6 +81,9 @@ export async function cancelBooking({
     if (booking.userId !== userId) {
       return { ok: false, status: 403, error: 'Forbidden' }
     }
+    if (booking.status === 'cancelled') {
+      return { ok: false, status: 409, error: 'Booking is already cancelled' }
+    }
 
     return { ok: true, status: 200, booking }
   })
