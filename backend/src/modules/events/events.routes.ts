@@ -33,6 +33,10 @@ const updateEventSchema = z
     message: 'endsAt must be after dateTime',
   })
 
+const addSeatsSchema = z.object({
+  seats: z.number().int().min(1),
+})
+
 export type EventsRouterDependencies = {
   prisma: PrismaClient
   jwtSecret: string
@@ -146,6 +150,17 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
 
       next(error)
     }
+  })
+
+  router.post('/:id/add-seats', authenticate, requireRole('admin'), (req, res) => {
+    const parsedId = eventIdSchema.safeParse(req.params.id)
+    const parsedBody = addSeatsSchema.safeParse(req.body)
+    if (!parsedId.success || !parsedBody.success) {
+      res.status(400).json({ error: 'Invalid seat count' })
+      return
+    }
+
+    res.status(200).end()
   })
 
   return router
