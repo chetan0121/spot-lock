@@ -84,6 +84,9 @@ export async function cancelBooking({
     if (booking.status === 'cancelled') {
       return { ok: false, status: 409, error: 'Booking is already cancelled' }
     }
+    if (booking.event.dateTime <= new Date()) {
+      return { ok: false, status: 409, error: 'Event has already started' }
+    }
 
     return { ok: true, status: 200, booking }
   })
