@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
+import { cancelBooking } from './bookings.service.ts'
 
 const bookingIdSchema = z.uuid()
 
@@ -40,14 +41,28 @@ export function createBookingsRouter({ prisma, jwtSecret }: BookingsRouterDepend
     }
   })
 
-  router.post('/:id/cancel', authenticate, (req, res) => {
+  router.post('/:id/cancel', authenticate, async (req, res, next) => {
     const parsedId = bookingIdSchema.safeParse(req.params.id)
-    if (!parsedId.success) {
+    if (!parsedId.success || !req.user) {
       res.status(400).json({ error: 'Invalid booking id' })
       return
     }
 
-    res.status(200).end()
+    try {
+      const result = await cancelBooking({
+        prisma,
+        userId: req.user.id,
+        bookingId: parsedId.data,
+      })
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error })
+        return
+      }
+
+      res.status(200).json({ booking: result.booking })
+    } catch (error) {
+      next(error)
+    }
   })
 
   return router

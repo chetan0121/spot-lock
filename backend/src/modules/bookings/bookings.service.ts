@@ -54,3 +54,32 @@ export async function bookEventTickets({
     return { ok: true, status: 201, booking }
   })
 }
+
+export type CancelBookingInput = {
+  prisma: PrismaClient
+  userId: string
+  bookingId: string
+}
+
+export type CancelBookingResult =
+  | { ok: true; status: 200; booking: unknown }
+  | { ok: false; status: 403 | 404 | 409; error: string }
+
+export async function cancelBooking({
+  prisma,
+  userId,
+  bookingId,
+}: CancelBookingInput): Promise<CancelBookingResult> {
+  void userId
+  return prisma.$transaction(async tx => {
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      include: { event: { select: { dateTime: true } } },
+    })
+    if (!booking) {
+      return { ok: false, status: 404, error: 'Booking not found' }
+    }
+
+    return { ok: true, status: 200, booking }
+  })
+}
