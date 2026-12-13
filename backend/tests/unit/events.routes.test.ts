@@ -455,4 +455,33 @@ describe('PUT /api/events/:id', () => {
 
     expect(forwardedErrors).toHaveLength(0)
   })
+
+  it('returns 409 when updating an event to another existing eventCode', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const duplicateError = Object.assign(new Error('duplicate eventCode'), { code: 'P2002' })
+    const updateEvent = vi.fn().mockRejectedValue(duplicateError)
+    const { app, forwardedErrors } = createTestApp({ findUser, updateEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .put('/api/events/11111111-1111-4111-8111-111111111111')
+      .set('Cookie', `access_token=${token}`)
+      .send({
+        eventCode: 'EVT-002',
+        name: 'Updated Conf',
+        venue: 'Main Hall',
+        category: 'Conference',
+        dateTime: '2026-12-20T18:00:00+05:30',
+        endsAt: '2026-12-20T20:00:00+05:30',
+        ticketPrice: 60000,
+      })
+      .expect(409, { error: 'An event with this code already exists' })
+
+    expect(forwardedErrors).toHaveLength(0)
+  })
 })
