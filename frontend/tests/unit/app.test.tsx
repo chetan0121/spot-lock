@@ -11,7 +11,8 @@ describe('App shell', () => {
       </MemoryRouter>
     )
 
-    expect(screen.getByRole('heading', { name: /spot-lock/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /spotlock/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /spotlock/i })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: /login/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /register/i })).toBeInTheDocument()
   })
