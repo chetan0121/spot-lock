@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Prisma } from '../../generated/prisma/client.ts'
+import { MAX_TICKET_PRICE_PAISE_PER_BOOKING } from './event-limits.ts'
 
 export const EVENT_CATEGORIES = [
   'Concert',
@@ -32,8 +33,8 @@ export const searchEventsQuerySchema = z
     category: eventCategorySchema.optional(),
     startDate: z.coerce.date().optional(),
     endDate: z.coerce.date().optional(),
-    minPrice: z.coerce.number().int().min(0).optional(),
-    maxPrice: z.coerce.number().int().min(0).optional(),
+    minPrice: z.coerce.number().int().min(0).max(MAX_TICKET_PRICE_PAISE_PER_BOOKING).optional(),
+    maxPrice: z.coerce.number().int().min(0).max(MAX_TICKET_PRICE_PAISE_PER_BOOKING).optional(),
     status: z
       .union([eventStatusSchema, z.array(eventStatusSchema)])
       .optional()
