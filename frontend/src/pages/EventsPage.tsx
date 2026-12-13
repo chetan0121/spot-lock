@@ -60,16 +60,7 @@ export function EventsPage() {
   }
 
   async function handleReset() {
-    setIsLoading(true)
-    setError(null)
-    try {
-      const data = await eventsApi.listUpcoming()
-      setEvents(data)
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to load events'))
-    } finally {
-      setIsLoading(false)
-    }
+    await handleSearch({})
   }
 
   function handleBooked(booking: BookingItem) {

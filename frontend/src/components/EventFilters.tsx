@@ -193,6 +193,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
               <input
                 id="filter-venue"
                 type="text"
+                placeholder="e.g. Ahmedabad"
                 value={venue}
                 onChange={e => setVenue(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-slate-500 focus:outline-none"
