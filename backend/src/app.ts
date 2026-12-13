@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import express, { type Express } from 'express'
 import type { Router } from 'express'
+import { errorHandler } from './middlewares/error.middleware.ts'
 
 type AppDependencies = {
   checkDatabase: () => Promise<void>
@@ -56,6 +57,8 @@ export function createApp({
       database: 'connected',
     })
   })
+
+  app.use(errorHandler)
 
   return app
 }
