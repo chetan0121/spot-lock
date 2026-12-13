@@ -8,12 +8,16 @@ type AppDependencies = {
   checkDatabase: () => Promise<void>
   frontendOrigin?: string
   authRouter?: Router
+  eventsRouter?: Router
+  bookingsRouter?: Router
 }
 
 export function createApp({
   checkDatabase,
   frontendOrigin,
   authRouter,
+  eventsRouter,
+  bookingsRouter,
 }: AppDependencies): Express {
   const app = express()
 
@@ -37,6 +41,12 @@ export function createApp({
 
   if (authRouter) {
     app.use('/api/auth', authRouter)
+  }
+  if (eventsRouter) {
+    app.use('/api/events', eventsRouter)
+  }
+  if (bookingsRouter) {
+    app.use('/api/bookings', bookingsRouter)
   }
 
   app.get('/health', async (_req, res) => {

@@ -1,6 +1,8 @@
 import { createApp } from './app.ts'
 import { env } from './config/env.ts'
 import { createAuthRouter } from './modules/auth/auth.routes.ts'
+import { createBookingsRouter } from './modules/bookings/bookings.routes.ts'
+import { createEventsRouter } from './modules/events/events.routes.ts'
 import { prisma } from './utils/prisma.ts'
 import { startServer } from './startup.ts'
 
@@ -10,6 +12,14 @@ const app = createApp({
     prisma,
     jwtSecret: env.JWT_SECRET,
     isProduction: env.NODE_ENV === 'production',
+  }),
+  eventsRouter: createEventsRouter({
+    prisma,
+    jwtSecret: env.JWT_SECRET,
+  }),
+  bookingsRouter: createBookingsRouter({
+    prisma,
+    jwtSecret: env.JWT_SECRET,
   }),
   checkDatabase: async () => {
     await prisma.$queryRaw`SELECT 1`
