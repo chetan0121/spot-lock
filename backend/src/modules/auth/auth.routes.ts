@@ -99,5 +99,15 @@ export function createAuthRouter({
     }
   })
 
+  router.post('/logout', (_req, res) => {
+    res.clearCookie('access_token', {
+      httpOnly: true,
+      path: '/',
+      sameSite: isProduction ? 'none' : 'lax',
+      secure: isProduction,
+    })
+    res.status(200).json({ message: 'Logged out' })
+  })
+
   return router
 }
