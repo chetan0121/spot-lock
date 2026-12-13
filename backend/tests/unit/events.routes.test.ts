@@ -226,4 +226,23 @@ describe('GET /api/events/search', () => {
 
     expect(findManyEvents).not.toHaveBeenCalled()
   })
+
+  it('rejects invalid search query parameters with 400', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const findManyEvents = vi.fn()
+    const { app } = createTestApp({ findUser, findManyEvents })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .get('/api/events/search?minPrice=5000&maxPrice=1000')
+      .set('Cookie', `access_token=${token}`)
+      .expect(400, { error: 'Invalid search filters' })
+
+    expect(findManyEvents).not.toHaveBeenCalled()
+  })
 })
