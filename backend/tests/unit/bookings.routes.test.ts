@@ -158,4 +158,37 @@ describe('POST /api/bookings/:id/cancel', () => {
 
     expect(updateMany).not.toHaveBeenCalled()
   })
+
+  it('rejects cancelling an already-cancelled booking with 409 Conflict', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const updateMany = vi.fn()
+    const tx = {
+      booking: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: '11111111-1111-4111-8111-111111111111',
+          userId: 'user-1',
+          eventId: 'event-1',
+          tickets: 2,
+          status: 'cancelled',
+          event: { dateTime: new Date(Date.now() + 3_600_000) },
+        }),
+        updateMany,
+      },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/bookings/11111111-1111-4111-8111-111111111111/cancel')
+      .set('Cookie', `access_token=${token}`)
+      .expect(409, { error: 'Booking is already cancelled' })
+
+    expect(updateMany).not.toHaveBeenCalled()
+  })
 })
