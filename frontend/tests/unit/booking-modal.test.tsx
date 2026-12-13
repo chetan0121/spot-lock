@@ -203,4 +203,29 @@ describe('Ticket booking flow', () => {
     await user.click(screen.getByRole('button', { name: /cancel/i }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
+
+  it('rejects booking more than 200 tickets in a single transaction', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: { events: [buildEvent({ availableSeats: 500, totalSeats: 500 })] },
+    })
+
+    renderEventsWithRouter()
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
+    })
+
+    await user.click(screen.getByRole('button', { name: /book tickets/i }))
+    const quantityInput = screen.getByLabelText(/ticket quantity/i)
+
+    await user.clear(quantityInput)
+    await user.type(quantityInput, '201')
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /up to 200 tickets per transaction/i
+    )
+    expect(apiClient.post).not.toHaveBeenCalled()
+  })
 })
