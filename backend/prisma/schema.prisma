@@ -20,3 +20,19 @@ model User {
   role         UserRole @default(user)
   createdAt    DateTime @default(now())
 }
+
+model Event {
+  id             String   @id @default(uuid()) @db.Uuid
+  eventCode      String   @unique
+  name           String
+  venue          String
+  category       String
+  dateTime       DateTime
+  endsAt         DateTime
+  ticketPrice    Int
+  totalSeats     Int
+  availableSeats Int
+  isCancelled    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
