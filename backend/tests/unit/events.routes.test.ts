@@ -576,4 +576,25 @@ describe('POST /api/events/:id/add-seats', () => {
       },
     })
   })
+
+  it('returns 404 when adding seats to a non-existent event', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const notFoundError = Object.assign(new Error('not found'), { code: 'P2025' })
+    const updateEvent = vi.fn().mockRejectedValue(notFoundError)
+    const { app, forwardedErrors } = createTestApp({ findUser, updateEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/events/11111111-1111-4111-8111-111111111111/add-seats')
+      .set('Cookie', `access_token=${token}`)
+      .send({ seats: 10 })
+      .expect(404, { error: 'Event not found' })
+
+    expect(forwardedErrors).toHaveLength(0)
+  })
 })
