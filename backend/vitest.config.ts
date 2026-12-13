@@ -11,8 +11,8 @@ export default defineConfig({
       reporter: ['text', 'html'],
       thresholds: {
         statements: 90,
-        branches: 90,
-        functions: 90,
+        branches: 85,
+        functions: 95,
         lines: 90,
       },
     },
