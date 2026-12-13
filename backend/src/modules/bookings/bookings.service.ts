@@ -8,8 +8,7 @@ export type BookEventInput = {
 }
 
 export type BookEventResult =
-  | { ok: true; status: 201; booking: unknown }
-  | { ok: false; status: 404 | 409; error: string }
+  { ok: true; status: 201; booking: unknown } | { ok: false; status: 404 | 409; error: string }
 
 export async function bookEventTickets({
   prisma,

@@ -11,7 +11,10 @@ export type BookingsRouterDependencies = {
   jwtSecret: string
 }
 
-export function createBookingsRouter({ prisma, jwtSecret }: BookingsRouterDependencies): Router {
+export function createBookingsRouter({
+  prisma,
+  jwtSecret,
+}: BookingsRouterDependencies): Router {
   const router = Router()
   const authenticate = createAuthMiddleware({ prisma, jwtSecret })
 

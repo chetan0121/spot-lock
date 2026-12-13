@@ -20,11 +20,17 @@ export const searchEventsQuerySchema = z
       .transform(val => (val === undefined ? undefined : Array.isArray(val) ? val : [val])),
   })
   .refine(
-    data => data.minPrice === undefined || data.maxPrice === undefined || data.minPrice <= data.maxPrice,
+    data =>
+      data.minPrice === undefined ||
+      data.maxPrice === undefined ||
+      data.minPrice <= data.maxPrice,
     { message: 'minPrice cannot exceed maxPrice' }
   )
   .refine(
-    data => data.startDate === undefined || data.endDate === undefined || data.startDate <= data.endDate,
+    data =>
+      data.startDate === undefined ||
+      data.endDate === undefined ||
+      data.startDate <= data.endDate,
     { message: 'startDate cannot be after endDate' }
   )
 

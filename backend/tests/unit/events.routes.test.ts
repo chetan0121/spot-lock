@@ -249,7 +249,9 @@ describe('GET /api/events/search', () => {
     const findManyEvents = vi.fn()
     const { app } = createTestApp({ findManyEvents })
 
-    await request(app).get('/api/events/search').expect(401, { error: 'Authentication required' })
+    await request(app)
+      .get('/api/events/search')
+      .expect(401, { error: 'Authentication required' })
 
     expect(findManyEvents).not.toHaveBeenCalled()
   })
@@ -323,7 +325,9 @@ describe('GET /api/events/search', () => {
     const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
 
     await request(app)
-      .get('/api/events/search?name=Rock&status=Available&status=Started&status=Done&status=Full')
+      .get(
+        '/api/events/search?name=Rock&status=Available&status=Started&status=Done&status=Full'
+      )
       .set('Cookie', `access_token=${token}`)
       .expect(200, { events })
 
