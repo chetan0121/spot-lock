@@ -87,7 +87,7 @@ describe('EventsPage search and filters', () => {
     await waitFor(() => {
       expect(screen.getByText('React Summit India')).toBeInTheDocument()
     })
-    expect(apiClient.get).toHaveBeenNthCalledWith(3, '/events')
+    expect(apiClient.get).toHaveBeenNthCalledWith(3, '/events/search')
     expect(screen.getByRole('button', { name: /status: all/i })).toBeInTheDocument()
   })
 
@@ -122,6 +122,7 @@ describe('EventsPage search and filters', () => {
     await waitFor(() => {
       expect(screen.getByText('React Summit India')).toBeInTheDocument()
     })
+    expect(apiClient.get).toHaveBeenNthCalledWith(3, '/events/search')
 
     await user.click(screen.getByRole('button', { name: /search/i }))
     await waitFor(() => {
