@@ -141,7 +141,7 @@ export async function addEventSeats(
       },
     })
     if (updated.count === 0) {
-      return { ok: false, status: 409, error: 'Total seats cannot exceed 1,000,000' }
+      return { ok: false, status: 409, error: 'Total seats cannot exceed 10,000,000' }
     }
 
     const event = await tx.event.findUnique({ where: { id: eventId } })
