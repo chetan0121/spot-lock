@@ -33,6 +33,15 @@ function isUniqueConstraintError(error: unknown): boolean {
   )
 }
 
+function getAccessCookieOptions(isProduction: boolean) {
+  return {
+    httpOnly: true,
+    path: '/',
+    sameSite: isProduction ? ('none' as const) : ('lax' as const),
+    secure: isProduction,
+  }
+}
+
 export function createAuthRouter({
   prisma,
   jwtSecret,
@@ -58,11 +67,8 @@ export function createAuthRouter({
 
       const token = jwt.sign({ sub: user.id }, jwtSecret, { expiresIn: '24h' })
       res.cookie('access_token', token, {
-        httpOnly: true,
+        ...getAccessCookieOptions(isProduction),
         maxAge: 24 * 60 * 60 * 1000,
-        path: '/',
-        sameSite: isProduction ? 'none' : 'lax',
-        secure: isProduction,
       })
       res.status(200).json({
         user: { id: user.id, name: user.name, email: user.email, role: user.role },
@@ -100,12 +106,7 @@ export function createAuthRouter({
   })
 
   router.post('/logout', (_req, res) => {
-    res.clearCookie('access_token', {
-      httpOnly: true,
-      path: '/',
-      sameSite: isProduction ? 'none' : 'lax',
-      secure: isProduction,
-    })
+    res.clearCookie('access_token', getAccessCookieOptions(isProduction))
     res.status(200).json({ message: 'Logged out' })
   })
 
