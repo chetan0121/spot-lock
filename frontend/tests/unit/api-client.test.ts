@@ -70,4 +70,48 @@ describe('getApiErrorMessage', () => {
     const timeoutError = new AxiosError('timeout of 15000ms exceeded', 'ECONNABORTED')
     expect(getApiErrorMessage(timeoutError)).toMatch(/timed out/i)
   })
+
+  it('dispatches spotlock:unauthorized on 401 for protected endpoints only', async () => {
+    const events: Event[] = []
+    const listener = (e: Event) => events.push(e)
+    window.addEventListener('spotlock:unauthorized', listener)
+
+    const responseHandlers = (
+      apiClient.interceptors.response as unknown as {
+        handlers: Array<{ rejected: (err: unknown) => Promise<never> }>
+      }
+    ).handlers
+    const rejected = responseHandlers[0]?.rejected
+    expect(rejected).toBeDefined()
+
+    const protectedConfig = { headers: new AxiosHeaders(), url: '/events' }
+    const protected401 = new AxiosError(
+      'Unauthorized',
+      'ERR_BAD_REQUEST',
+      protectedConfig,
+      undefined,
+      {
+        data: {},
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config: protectedConfig,
+      }
+    )
+    await expect(rejected!(protected401)).rejects.toBe(protected401)
+    expect(events).toHaveLength(1)
+
+    const loginConfig = { headers: new AxiosHeaders(), url: '/auth/login' }
+    const login401 = new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', loginConfig, undefined, {
+      data: {},
+      status: 401,
+      statusText: 'Unauthorized',
+      headers: {},
+      config: loginConfig,
+    })
+    await expect(rejected!(login401)).rejects.toBe(login401)
+    expect(events).toHaveLength(1)
+
+    window.removeEventListener('spotlock:unauthorized', listener)
+  })
 })

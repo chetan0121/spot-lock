@@ -183,9 +183,18 @@ describe('AdminPage event management', () => {
 
     await user.click(screen.getByRole('button', { name: /increase seats/i }))
     expect(addSeatsInput).toHaveValue(1)
+    await user.click(screen.getByRole('button', { name: /increase seats/i }))
+    expect(addSeatsInput).toHaveValue(2)
+    await user.click(screen.getByRole('button', { name: /decrease seats/i }))
+    expect(addSeatsInput).toHaveValue(1)
 
-    await user.clear(addSeatsInput)
-    await user.type(addSeatsInput, '25')
+    await user.click(screen.getByRole('button', { name: /cancel/i }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /add seats/i }))
+    const reopenedInput = screen.getByLabelText(/seats to add/i)
+    await user.clear(reopenedInput)
+    await user.type(reopenedInput, '25')
     await user.click(screen.getByRole('button', { name: /confirm add seats/i }))
 
     await waitFor(() => {

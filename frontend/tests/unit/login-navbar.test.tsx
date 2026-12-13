@@ -163,6 +163,26 @@ describe('Login, Navbar, and route guards', () => {
     ).not.toBeInTheDocument()
 
     await user.click(toggle)
+    await user.click(
+      within(screen.getByRole('navigation', { name: /mobile navigation/i })).getByRole('link', {
+        name: /my bookings/i,
+      })
+    )
+    expect(
+      screen.queryByRole('navigation', { name: /mobile navigation/i })
+    ).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    await user.click(
+      within(screen.getByRole('navigation', { name: /mobile navigation/i })).getByRole('link', {
+        name: /^admin$/i,
+      })
+    )
+    expect(
+      screen.queryByRole('navigation', { name: /mobile navigation/i })
+    ).not.toBeInTheDocument()
+
+    await user.click(toggle)
     const logoutButtons = screen.getAllByRole('button', { name: /logout/i })
     const mobileLogout = logoutButtons.at(-1)
     expect(mobileLogout).toBeDefined()
