@@ -1,5 +1,27 @@
 import type { PrismaClient } from '../../generated/prisma/client.ts'
 
+/** Lists all bookings belonging to the given user, newest first. */
+export async function listUserBookings(prisma: PrismaClient, userId: string) {
+  return prisma.booking.findMany({
+    where: { userId },
+    include: {
+      event: {
+        select: {
+          id: true,
+          eventCode: true,
+          name: true,
+          venue: true,
+          category: true,
+          dateTime: true,
+          endsAt: true,
+          ticketPrice: true,
+        },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  })
+}
+
 export type BookEventInput = {
   prisma: PrismaClient
   userId: string

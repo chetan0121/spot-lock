@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
-import { cancelBooking } from './bookings.service.ts'
+import { cancelBooking, listUserBookings } from './bookings.service.ts'
 
 const bookingIdSchema = z.uuid()
 
@@ -19,25 +19,13 @@ export function createBookingsRouter({
   const authenticate = createAuthMiddleware({ prisma, jwtSecret })
 
   router.get('/me', authenticate, async (req, res, next) => {
+    if (!req.user) {
+      res.status(401).json({ error: 'Authentication required' })
+      return
+    }
+
     try {
-      const bookings = await prisma.booking.findMany({
-        where: { userId: req.user?.id },
-        include: {
-          event: {
-            select: {
-              id: true,
-              eventCode: true,
-              name: true,
-              venue: true,
-              category: true,
-              dateTime: true,
-              endsAt: true,
-              ticketPrice: true,
-            },
-          },
-        },
-        orderBy: { createdAt: 'desc' },
-      })
+      const bookings = await listUserBookings(prisma, req.user.id)
       res.status(200).json({ bookings })
     } catch (error) {
       next(error)
@@ -45,8 +33,13 @@ export function createBookingsRouter({
   })
 
   router.post('/:id/cancel', authenticate, async (req, res, next) => {
+    if (!req.user) {
+      res.status(401).json({ error: 'Authentication required' })
+      return
+    }
+
     const parsedId = bookingIdSchema.safeParse(req.params.id)
-    if (!parsedId.success || !req.user) {
+    if (!parsedId.success) {
       res.status(400).json({ error: 'Invalid booking id' })
       return
     }

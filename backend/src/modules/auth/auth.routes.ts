@@ -1,25 +1,22 @@
-import argon2 from 'argon2'
 import { Router } from 'express'
-import jwt from 'jsonwebtoken'
 import { z } from 'zod'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
-import { isUniqueConstraintError } from '../../utils/prisma-errors.ts'
+import { loginUser, registerUser } from './auth.service.ts'
+
+const emailSchema = z
+  .email()
+  .max(254)
+  .transform(email => email.toLowerCase())
 
 const loginSchema = z.object({
-  email: z
-    .email()
-    .max(254)
-    .transform(email => email.toLowerCase()),
+  email: emailSchema,
   password: z.string().min(1).max(128),
 })
 
 const registerSchema = z.object({
   name: z.string().trim().min(1).max(100),
-  email: z
-    .email()
-    .max(254)
-    .transform(email => email.toLowerCase()),
+  email: emailSchema,
   password: z.string().min(8).max(128),
 })
 
@@ -53,23 +50,22 @@ export function createAuthRouter({
       return
     }
 
-    const { email, password } = parsedBody.data
-
     try {
-      const user = await prisma.user.findUnique({ where: { email } })
-      if (!user || !(await argon2.verify(user.passwordHash, password))) {
-        res.status(401).json({ error: 'Invalid email or password' })
+      const result = await loginUser({
+        prisma,
+        jwtSecret,
+        ...parsedBody.data,
+      })
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error })
         return
       }
 
-      const token = jwt.sign({ sub: user.id }, jwtSecret, { expiresIn: '24h' })
-      res.cookie('access_token', token, {
+      res.cookie('access_token', result.token, {
         ...getAccessCookieOptions(isProduction),
         maxAge: 24 * 60 * 60 * 1000,
       })
-      res.status(200).json({
-        user: { id: user.id, name: user.name, email: user.email, role: user.role },
-      })
+      res.status(200).json({ user: result.user })
     } catch (error) {
       next(error)
     }
@@ -82,22 +78,18 @@ export function createAuthRouter({
       return
     }
 
-    const { name, email, password } = parsedBody.data
-
     try {
-      const passwordHash = await argon2.hash(password)
-      const user = await prisma.user.create({
-        data: { name, email, passwordHash, role: 'user' },
-        select: { id: true, name: true, email: true, role: true },
+      const result = await registerUser({
+        prisma,
+        ...parsedBody.data,
       })
-
-      res.status(201).json({ user })
-    } catch (error) {
-      if (isUniqueConstraintError(error)) {
-        res.status(409).json({ error: 'An account with this email already exists' })
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error })
         return
       }
 
+      res.status(201).json({ user: result.user })
+    } catch (error) {
       next(error)
     }
   })
