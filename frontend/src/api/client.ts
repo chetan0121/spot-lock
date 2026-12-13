@@ -1,8 +1,13 @@
 import axios from 'axios'
 
 export function resolveApiBaseUrl(rawUrl?: string): string {
-  void rawUrl
-  return '/api'
+  const trimmed = rawUrl?.trim()
+  if (!trimmed) {
+    return '/api'
+  }
+
+  const normalized = trimmed.replace(/\/+$/, '')
+  return normalized.endsWith('/api') ? normalized : `${normalized}/api`
 }
 
 export const apiClient = axios.create({
