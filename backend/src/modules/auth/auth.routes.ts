@@ -3,6 +3,7 @@ import { Router } from 'express'
 import jwt from 'jsonwebtoken'
 import { z } from 'zod'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
+import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 
 const loginSchema = z.object({
   email: z
@@ -48,6 +49,7 @@ export function createAuthRouter({
   isProduction,
 }: AuthRouterDependencies): Router {
   const router = Router()
+  const authenticate = createAuthMiddleware({ prisma, jwtSecret })
 
   router.post('/login', async (req, res, next) => {
     const parsedBody = loginSchema.safeParse(req.body)
@@ -108,6 +110,10 @@ export function createAuthRouter({
   router.post('/logout', (_req, res) => {
     res.clearCookie('access_token', getAccessCookieOptions(isProduction))
     res.status(200).json({ message: 'Logged out' })
+  })
+
+  router.get('/me', authenticate, (req, res) => {
+    res.status(200).json({ user: { name: req.user?.name } })
   })
 
   return router
