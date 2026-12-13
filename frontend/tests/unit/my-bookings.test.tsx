@@ -1,4 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { AxiosError, AxiosHeaders } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../src/api/client.ts'
 import { MyBookingsPage } from '../../src/pages/MyBookingsPage.tsx'
@@ -79,6 +81,76 @@ describe('MyBookingsPage list', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(/unable to load bookings/i)
+    })
+  })
+
+  it('cancels an eligible confirmed booking and updates status to cancelled', async () => {
+    const user = userEvent.setup()
+    const eligible = buildBooking({ id: 'bk-eligible', status: 'confirmed' })
+    const alreadyCancelled = buildBooking({ id: 'bk-cancelled', status: 'cancelled' })
+    const startedEventBooking = buildBooking({
+      id: 'bk-started',
+      status: 'confirmed',
+      event: {
+        id: 'evt-old',
+        eventCode: 'OLD-1',
+        name: 'Started Concert',
+        venue: 'Delhi',
+        category: 'Music',
+        dateTime: '2020-01-01T10:00:00.000Z',
+        endsAt: '2099-01-01T12:00:00.000Z',
+        ticketPrice: 10000,
+      },
+    })
+
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: { bookings: [eligible, alreadyCancelled, startedEventBooking] },
+    })
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
+      data: { booking: { ...eligible, status: 'cancelled' } },
+    })
+
+    render(<MyBookingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Started Concert')).toBeInTheDocument()
+    })
+
+    const cancelButtons = screen.getAllByRole('button', { name: /cancel booking/i })
+    expect(cancelButtons).toHaveLength(1)
+
+    await user.click(cancelButtons[0]!)
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /cancel booking/i })).not.toBeInTheDocument()
+    })
+    expect(apiClient.post).toHaveBeenCalledWith('/bookings/bk-eligible/cancel')
+  })
+
+  it('shows API error alert when cancelling a booking fails with 409', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: { bookings: [buildBooking()] },
+    })
+    const conflictError = new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+      data: { error: 'Cannot cancel after event start' },
+      status: 409,
+      statusText: 'Conflict',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    })
+    vi.mocked(apiClient.post).mockRejectedValueOnce(conflictError)
+
+    render(<MyBookingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /cancel booking/i })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /cancel booking/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Cannot cancel after event start')
     })
   })
 })
