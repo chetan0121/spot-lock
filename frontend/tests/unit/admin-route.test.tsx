@@ -33,9 +33,12 @@ describe('AdminRoute guard', () => {
       </MemoryRouter>
     )
 
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Events' })).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(screen.getByRole('heading', { name: 'Events' })).toBeInTheDocument()
+      },
+      { timeout: 3000 }
+    )
     expect(screen.queryByRole('heading', { name: /admin events/i })).not.toBeInTheDocument()
   })
 

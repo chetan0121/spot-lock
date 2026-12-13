@@ -54,7 +54,7 @@ export function LoginPage() {
         </p>
       )}
 
-      <form onSubmit={e => void handleSubmit(e)} className="mt-4 space-y-4">
+      <form noValidate onSubmit={e => void handleSubmit(e)} className="mt-4 space-y-4">
         <div>
           <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
             Email

@@ -1,5 +1,17 @@
 export type UserRole = 'user' | 'admin'
 
+export const EVENT_CATEGORIES = [
+  'Concert',
+  'Conference',
+  'Sports',
+  'Theatre',
+  'Music',
+  'Workshop',
+  'Other',
+] as const
+
+export type EventCategory = (typeof EVENT_CATEGORIES)[number]
+
 export interface AuthUser {
   id?: string
   name: string

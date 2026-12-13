@@ -7,22 +7,14 @@ import { EventsPage } from './pages/EventsPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { MyBookingsPage } from './pages/MyBookingsPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
+import type { UserRole } from './types/index.ts'
 
-function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { user, isLoading } = useAuth()
-
-  if (isLoading) {
-    return <p className="text-sm text-slate-600">Loading session...</p>
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />
-  }
-
-  return <>{children}</>
+interface RequireAuthProps {
+  children: ReactNode
+  requiredRole?: UserRole
 }
 
-function AdminRoute({ children }: { children: ReactNode }) {
+function RequireAuth({ children, requiredRole }: RequireAuthProps) {
   const { user, isLoading } = useAuth()
 
   if (isLoading) {
@@ -33,7 +25,7 @@ function AdminRoute({ children }: { children: ReactNode }) {
     return <Navigate to="/login" replace />
   }
 
-  if (user.role !== 'admin') {
+  if (requiredRole && user.role !== requiredRole) {
     return <Navigate to="/" replace />
   }
 
@@ -52,25 +44,25 @@ export function App() {
             <Route
               path="/"
               element={
-                <ProtectedRoute>
+                <RequireAuth>
                   <EventsPage />
-                </ProtectedRoute>
+                </RequireAuth>
               }
             />
             <Route
               path="/bookings"
               element={
-                <ProtectedRoute>
+                <RequireAuth>
                   <MyBookingsPage />
-                </ProtectedRoute>
+                </RequireAuth>
               }
             />
             <Route
               path="/admin"
               element={
-                <AdminRoute>
+                <RequireAuth requiredRole="admin">
                   <AdminPage />
-                </AdminRoute>
+                </RequireAuth>
               }
             />
             <Route path="*" element={<Navigate to="/" replace />} />
