@@ -1,0 +1,113 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { AxiosError, AxiosHeaders } from 'axios'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { apiClient } from '../../src/api/client.ts'
+import { EventsPage } from '../../src/pages/EventsPage.tsx'
+import type { EventItem } from '../../src/types/index.ts'
+
+vi.mock('../../src/api/client.ts', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../src/api/client.ts')>()
+  return {
+    ...actual,
+    apiClient: {
+      get: vi.fn(),
+      post: vi.fn(),
+    },
+  }
+})
+
+function buildEvent(overrides: Partial<EventItem> = {}): EventItem {
+  return {
+    id: 'evt-1',
+    eventCode: 'TECH-101',
+    name: 'React Summit India',
+    venue: 'Bengaluru Hall',
+    category: 'Tech',
+    dateTime: '2099-12-20T12:30:00.000Z',
+    endsAt: '2099-12-20T15:30:00.000Z',
+    ticketPrice: 50000,
+    totalSeats: 100,
+    availableSeats: 42,
+    ...overrides,
+  }
+}
+
+describe('Ticket booking flow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('validates quantity, shows live total, books tickets, and updates available seats', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [buildEvent()] } })
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
+      data: {
+        booking: {
+          id: 'bk-1',
+          userId: 'u1',
+          eventId: 'evt-1',
+          tickets: 2,
+          totalPrice: 100000,
+          status: 'confirmed',
+          createdAt: '2026-12-13T15:00:00.000Z',
+        },
+      },
+    })
+
+    render(<EventsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
+    })
+
+    await user.click(screen.getByRole('button', { name: /book tickets/i }))
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    const quantityInput = screen.getByLabelText(/ticket quantity/i)
+
+    await user.clear(quantityInput)
+    await user.type(quantityInput, '50')
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/exceed available seats/i)
+    expect(apiClient.post).not.toHaveBeenCalled()
+
+    await user.clear(quantityInput)
+    await user.type(quantityInput, '2')
+    expect(screen.getByText(/₹1,000.00/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/40 \/ 100 seats/i)).toBeInTheDocument()
+    })
+    expect(apiClient.post).toHaveBeenCalledWith('/events/evt-1/book', { tickets: 2 })
+    expect(screen.getByText(/booking confirmed/i)).toBeInTheDocument()
+  })
+
+  it('shows API conflict error when booking fails with 409', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [buildEvent()] } })
+    const conflictError = new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+      data: { error: 'Insufficient seats available' },
+      status: 409,
+      statusText: 'Conflict',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    })
+    vi.mocked(apiClient.post).mockRejectedValueOnce(conflictError)
+
+    render(<EventsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
+    })
+
+    await user.click(screen.getByRole('button', { name: /book tickets/i }))
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Insufficient seats available')
+    })
+  })
+})
