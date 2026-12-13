@@ -12,8 +12,25 @@ export interface EventSearchFilters {
   status?: EventStatus[]
 }
 
+export interface CreateEventPayload {
+  eventCode: string
+  name: string
+  venue: string
+  category: string
+  dateTime: string
+  endsAt: string
+  ticketPrice: number
+  totalSeats: number
+}
+
+export type UpdateEventPayload = Omit<CreateEventPayload, 'totalSeats'>
+
 interface EventsResponse {
   events: EventItem[]
+}
+
+interface EventResponse {
+  event: EventItem
 }
 
 export function buildEventSearchParams(filters: EventSearchFilters): URLSearchParams {
@@ -45,5 +62,23 @@ export const eventsApi = {
     const url = query ? `/events/search?${query}` : '/events/search'
     const response = await apiClient.get<EventsResponse>(url)
     return response.data.events
+  },
+  async createEvent(_payload: CreateEventPayload): Promise<EventItem> {
+    void _payload
+    throw new Error('Not implemented')
+  },
+  async updateEvent(_eventId: string, _payload: UpdateEventPayload): Promise<EventItem> {
+    void _eventId
+    void _payload
+    throw new Error('Not implemented')
+  },
+  async deleteEvent(_eventId: string): Promise<void> {
+    void _eventId
+    throw new Error('Not implemented')
+  },
+  async addSeats(_eventId: string, _seats: number): Promise<EventItem> {
+    void _eventId
+    void _seats
+    throw new Error('Not implemented')
   },
 }

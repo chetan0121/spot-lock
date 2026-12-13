@@ -1,0 +1,151 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { AxiosError, AxiosHeaders } from 'axios'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { apiClient } from '../../src/api/client.ts'
+import { AdminPage } from '../../src/pages/AdminPage.tsx'
+import type { EventItem } from '../../src/types/index.ts'
+
+vi.mock('../../src/api/client.ts', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../src/api/client.ts')>()
+  return {
+    ...actual,
+    apiClient: {
+      get: vi.fn(),
+      post: vi.fn(),
+      put: vi.fn(),
+      delete: vi.fn(),
+    },
+  }
+})
+
+function buildEvent(overrides: Partial<EventItem> = {}): EventItem {
+  return {
+    id: 'evt-1',
+    eventCode: 'TECH-101',
+    name: 'React Summit India',
+    venue: 'Bengaluru Hall',
+    category: 'Tech',
+    dateTime: '2099-12-20T12:30:00.000Z',
+    endsAt: '2099-12-20T15:30:00.000Z',
+    ticketPrice: 50000,
+    totalSeats: 100,
+    availableSeats: 42,
+    ...overrides,
+  }
+}
+
+describe('AdminPage event management', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('validates end time and creates a new event via POST /api/events', async () => {
+    const user = userEvent.setup()
+    const created = buildEvent({ id: 'evt-2', eventCode: 'MUSIC-1', name: 'Indie Fest' })
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [] } })
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { event: created } })
+
+    render(<AdminPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/event code/i)).toBeInTheDocument()
+    })
+
+    await user.type(screen.getByLabelText(/event code/i), 'MUSIC-1')
+    await user.type(screen.getByLabelText(/event name/i), 'Indie Fest')
+    await user.type(screen.getByLabelText(/venue/i), 'Mumbai Arena')
+    await user.type(screen.getByLabelText(/category/i), 'Music')
+    await user.type(screen.getByLabelText(/start time/i), '2099-12-20T18:00')
+    await user.type(screen.getByLabelText(/end time/i), '2099-12-20T17:00')
+    await user.type(screen.getByLabelText(/price \(inr\)/i), '500')
+    await user.type(screen.getByLabelText(/total seats/i), '100')
+
+    await user.click(screen.getByRole('button', { name: /create event/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/end time must be after start time/i)
+    expect(apiClient.post).not.toHaveBeenCalled()
+
+    await user.clear(screen.getByLabelText(/end time/i))
+    await user.type(screen.getByLabelText(/end time/i), '2099-12-20T21:00')
+    await user.click(screen.getByRole('button', { name: /create event/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Indie Fest')).toBeInTheDocument()
+    })
+    expect(apiClient.post).toHaveBeenCalledWith('/events', {
+      eventCode: 'MUSIC-1',
+      name: 'Indie Fest',
+      venue: 'Mumbai Arena',
+      category: 'Music',
+      dateTime: '2099-12-20T18:00:00+05:30',
+      endsAt: '2099-12-20T21:00:00+05:30',
+      ticketPrice: 50000,
+      totalSeats: 100,
+    })
+  })
+
+  it('edits an event via PUT /api/events/:id without sending seat fields', async () => {
+    const user = userEvent.setup()
+    const existing = buildEvent()
+    const updated = buildEvent({ name: 'React Summit Updated' })
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [existing] } })
+    vi.mocked(apiClient.put).mockResolvedValueOnce({ data: { event: updated } })
+
+    render(<AdminPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText('React Summit India')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /edit/i }))
+    const nameInput = screen.getByLabelText(/event name/i)
+    await user.clear(nameInput)
+    await user.type(nameInput, 'React Summit Updated')
+    await user.click(screen.getByRole('button', { name: /save changes/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText('React Summit Updated')).toBeInTheDocument()
+    })
+
+    const putCall = vi.mocked(apiClient.put).mock.calls[0]
+    expect(putCall?.[0]).toBe('/events/evt-1')
+    expect(putCall?.[1]).not.toHaveProperty('totalSeats')
+    expect(putCall?.[1]).not.toHaveProperty('availableSeats')
+  })
+
+  it('deletes an event and displays 409 conflict errors', async () => {
+    const user = userEvent.setup()
+    const event = buildEvent()
+    const conflictError = new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+      data: { error: 'Cannot delete an event with existing bookings' },
+      status: 409,
+      statusText: 'Conflict',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    })
+
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [event] } })
+    vi.mocked(apiClient.delete)
+      .mockRejectedValueOnce(conflictError)
+      .mockResolvedValueOnce({ data: { message: 'Event deleted' } })
+
+    render(<AdminPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText('React Summit India')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /delete/i }))
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Cannot delete an event with existing bookings'
+      )
+    })
+
+    await user.click(screen.getByRole('button', { name: /delete/i }))
+    await waitFor(() => {
+      expect(screen.queryByText('React Summit India')).not.toBeInTheDocument()
+    })
+    expect(apiClient.delete).toHaveBeenCalledWith('/events/evt-1')
+  })
+})
