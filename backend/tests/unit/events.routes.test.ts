@@ -399,6 +399,30 @@ describe('GET /api/events/search', () => {
       orderBy: { dateTime: 'asc' },
     })
   })
+
+  it('normalizes case-insensitive category search filter to canonical category', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const findManyEvents = vi.fn().mockResolvedValue([])
+    const { app } = createTestApp({ findUser, findManyEvents })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .get('/api/events/search?category=music')
+      .set('Cookie', `access_token=${token}`)
+      .expect(200, { events: [] })
+
+    expect(findManyEvents).toHaveBeenCalledWith({
+      where: {
+        category: { equals: 'Music', mode: 'insensitive' },
+      },
+      orderBy: { dateTime: 'asc' },
+    })
+  })
 })
 
 describe('PUT /api/events/:id', () => {
