@@ -31,4 +31,16 @@ describe('authentication middleware', () => {
 
     expect(findUnique).not.toHaveBeenCalled()
   })
+
+  it('rejects requests with an invalid or expired access_token with 401', async () => {
+    const findUnique = vi.fn()
+    const { app } = createTestApp(findUnique)
+
+    await request(app)
+      .get('/protected')
+      .set('Cookie', 'access_token=not-a-valid-jwt')
+      .expect(401, { error: 'Invalid or expired token' })
+
+    expect(findUnique).not.toHaveBeenCalled()
+  })
 })
