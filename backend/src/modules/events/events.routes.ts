@@ -9,6 +9,11 @@ import { buildEventSearchWhere, searchEventsQuerySchema } from './event-search.t
 
 const eventIdSchema = z.uuid()
 
+function parseEventId(id: unknown): string | null {
+  const parsed = eventIdSchema.safeParse(id)
+  return parsed.success ? parsed.data : null
+}
+
 const eventBaseFields = {
   eventCode: z.string().trim().min(1).max(64),
   name: z.string().trim().min(1).max(150),
@@ -110,16 +115,16 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
   })
 
   router.put('/:id', authenticate, requireRole('admin'), async (req, res, next) => {
-    const parsedId = eventIdSchema.safeParse(req.params.id)
+    const eventId = parseEventId(req.params.id)
     const parsedBody = updateEventSchema.safeParse(req.body)
-    if (!parsedId.success || !parsedBody.success) {
+    if (!eventId || !parsedBody.success) {
       res.status(400).json({ error: 'Invalid event details' })
       return
     }
 
     try {
       const event = await prisma.event.update({
-        where: { id: parsedId.data },
+        where: { id: eventId },
         data: parsedBody.data,
       })
       res.status(200).json({ event })
@@ -138,20 +143,20 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
   })
 
   router.delete('/:id', authenticate, requireRole('admin'), async (req, res, next) => {
-    const parsedId = eventIdSchema.safeParse(req.params.id)
-    if (!parsedId.success) {
+    const eventId = parseEventId(req.params.id)
+    if (!eventId) {
       res.status(400).json({ error: 'Invalid event id' })
       return
     }
 
     try {
-      const existingBookings = await prisma.booking.count({ where: { eventId: parsedId.data } })
+      const existingBookings = await prisma.booking.count({ where: { eventId } })
       if (existingBookings > 0) {
         res.status(409).json({ error: 'Cannot delete an event with existing bookings' })
         return
       }
 
-      await prisma.event.delete({ where: { id: parsedId.data } })
+      await prisma.event.delete({ where: { id: eventId } })
       res.status(200).json({ message: 'Event deleted' })
     } catch (error) {
       if (isRecordNotFoundError(error)) {
@@ -164,16 +169,16 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
   })
 
   router.post('/:id/add-seats', authenticate, requireRole('admin'), async (req, res, next) => {
-    const parsedId = eventIdSchema.safeParse(req.params.id)
+    const eventId = parseEventId(req.params.id)
     const parsedBody = addSeatsSchema.safeParse(req.body)
-    if (!parsedId.success || !parsedBody.success) {
+    if (!eventId || !parsedBody.success) {
       res.status(400).json({ error: 'Invalid seat count' })
       return
     }
 
     try {
       const event = await prisma.event.update({
-        where: { id: parsedId.data },
+        where: { id: eventId },
         data: {
           totalSeats: { increment: parsedBody.data.seats },
           availableSeats: { increment: parsedBody.data.seats },
@@ -191,9 +196,9 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
   })
 
   router.post('/:id/book', authenticate, async (req, res, next) => {
-    const parsedId = eventIdSchema.safeParse(req.params.id)
+    const eventId = parseEventId(req.params.id)
     const parsedBody = bookEventSchema.safeParse(req.body)
-    if (!parsedId.success || !parsedBody.success || !req.user) {
+    if (!eventId || !parsedBody.success || !req.user) {
       res.status(400).json({ error: 'Invalid booking details' })
       return
     }
@@ -202,7 +207,7 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
       const result = await bookEventTickets({
         prisma,
         userId: req.user.id,
-        eventId: parsedId.data,
+        eventId,
         tickets: parsedBody.data.tickets,
       })
       if (!result.ok) {
