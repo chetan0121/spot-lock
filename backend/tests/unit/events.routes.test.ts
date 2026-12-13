@@ -548,4 +548,32 @@ describe('POST /api/events/:id/add-seats', () => {
 
     expect(updateEvent).not.toHaveBeenCalled()
   })
+
+  it('atomically increments totalSeats and availableSeats and returns 200', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const eventId = '11111111-1111-4111-8111-111111111111'
+    const updatedEvent = { id: eventId, totalSeats: 125, availableSeats: 105 }
+    const updateEvent = vi.fn().mockResolvedValue(updatedEvent)
+    const { app } = createTestApp({ findUser, updateEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post(`/api/events/${eventId}/add-seats`)
+      .set('Cookie', `access_token=${token}`)
+      .send({ seats: 25 })
+      .expect(200, { event: updatedEvent })
+
+    expect(updateEvent).toHaveBeenCalledWith({
+      where: { id: eventId },
+      data: {
+        totalSeats: { increment: 25 },
+        availableSeats: { increment: 25 },
+      },
+    })
+  })
 })
