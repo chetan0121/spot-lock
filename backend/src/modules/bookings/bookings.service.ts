@@ -70,7 +70,6 @@ export async function cancelBooking({
   userId,
   bookingId,
 }: CancelBookingInput): Promise<CancelBookingResult> {
-  void userId
   return prisma.$transaction(async tx => {
     const booking = await tx.booking.findUnique({
       where: { id: bookingId },
@@ -78,6 +77,9 @@ export async function cancelBooking({
     })
     if (!booking) {
       return { ok: false, status: 404, error: 'Booking not found' }
+    }
+    if (booking.userId !== userId) {
+      return { ok: false, status: 403, error: 'Forbidden' }
     }
 
     return { ok: true, status: 200, booking }
