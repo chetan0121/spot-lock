@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { type CreateEventPayload, type UpdateEventPayload } from '../api/events.ts'
-import { EVENT_CATEGORIES, type EventItem } from '../types/index.ts'
+import {
+  EVENT_CATEGORIES,
+  MAX_POSSIBLE_TOTAL_SEATS,
+  MAX_TICKET_PRICE_PAISE_PER_BOOKING,
+  type EventItem,
+} from '../types/index.ts'
 import { toIstInputValue, toIstIsoString } from '../utils/format.ts'
 
 export interface AdminEventFormProps {
@@ -55,6 +60,10 @@ export function AdminEventForm({
 
     const startIso = toIstIsoString(dateTimeInput)
     const endIso = toIstIsoString(endsAtInput)
+    if (new Date(startIso) <= new Date()) {
+      onValidationError('Start time must be in the future')
+      return
+    }
     if (new Date(endIso) <= new Date(startIso)) {
       onValidationError('End time must be after start time')
       return
@@ -63,6 +72,10 @@ export function AdminEventForm({
     const ticketPrice = Math.round(Number(priceRupees) * 100)
     if (!Number.isInteger(ticketPrice) || ticketPrice < 0) {
       onValidationError('Ticket price must be a valid non-negative amount')
+      return
+    }
+    if (ticketPrice > MAX_TICKET_PRICE_PAISE_PER_BOOKING) {
+      onValidationError('Ticket price cannot exceed ₹1,00,000.00')
       return
     }
 
@@ -84,6 +97,10 @@ export function AdminEventForm({
         const parsedSeats = Number(totalSeats)
         if (!Number.isInteger(parsedSeats) || parsedSeats < 1) {
           onValidationError('Total seats must be a whole number of at least 1')
+          return
+        }
+        if (parsedSeats > MAX_POSSIBLE_TOTAL_SEATS) {
+          onValidationError('Total seats cannot exceed 1,000,000')
           return
         }
         await onCreate({ ...basePayload, totalSeats: parsedSeats })

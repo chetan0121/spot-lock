@@ -3,7 +3,7 @@ import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi, type CreateEventPayload, type UpdateEventPayload } from '../api/events.ts'
 import { AdminEventForm } from '../components/AdminEventForm.tsx'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
-import type { EventItem } from '../types/index.ts'
+import { MAX_POSSIBLE_TOTAL_SEATS, type EventItem } from '../types/index.ts'
 import { deriveEventStatus } from '../utils/eventStatus.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
 
@@ -77,6 +77,10 @@ export function AdminPage() {
     const seats = Number(raw)
     if (!Number.isInteger(seats) || seats < 1) {
       setError('Seats to add must be a whole number of at least 1')
+      return
+    }
+    if (seats > MAX_POSSIBLE_TOTAL_SEATS) {
+      setError('Seats to add cannot exceed 1,000,000')
       return
     }
 

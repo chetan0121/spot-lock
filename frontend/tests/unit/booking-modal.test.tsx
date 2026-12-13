@@ -223,9 +223,7 @@ describe('Ticket booking flow', () => {
     await user.type(quantityInput, '201')
     await user.click(screen.getByRole('button', { name: /confirm booking/i }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      /up to 200 tickets per transaction/i
-    )
+    expect(screen.getByRole('alert')).toHaveTextContent(/up to 200 tickets per transaction/i)
     expect(apiClient.post).not.toHaveBeenCalled()
   })
 })
