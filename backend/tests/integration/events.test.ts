@@ -296,4 +296,40 @@ describe('events discovery, search, add-seats, and deletion guard', () => {
       .set('Cookie', adminCookie)
       .expect(409, { error: 'Cannot delete an event with existing bookings' })
   })
+
+  it('enforces PostgreSQL CHECK constraints on seat invariants', async () => {
+    const now = Date.now()
+
+    await expect(
+      prisma.event.create({
+        data: {
+          eventCode: `CHK-${now}-NEG`,
+          name: 'Invalid Negative Seats',
+          venue: 'Test Venue',
+          category: 'Concert',
+          dateTime: new Date(now + 3_600_000),
+          endsAt: new Date(now + 7_200_000),
+          ticketPrice: 1000,
+          totalSeats: 10,
+          availableSeats: -1,
+        },
+      })
+    ).rejects.toThrow()
+
+    await expect(
+      prisma.event.create({
+        data: {
+          eventCode: `CHK-${now}-OVR`,
+          name: 'Invalid Over Seats',
+          venue: 'Test Venue',
+          category: 'Concert',
+          dateTime: new Date(now + 3_600_000),
+          endsAt: new Date(now + 7_200_000),
+          ticketPrice: 1000,
+          totalSeats: 10,
+          availableSeats: 11,
+        },
+      })
+    ).rejects.toThrow()
+  })
 })
