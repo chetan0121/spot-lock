@@ -115,7 +115,6 @@ describe('POST /api/events', () => {
       ticketPrice: 50000,
       totalSeats: 100,
       availableSeats: 100,
-      isCancelled: false,
     }
     const createEvent = vi.fn().mockResolvedValue(createdEvent)
     const { app } = createTestApp({ findUser, createEvent })

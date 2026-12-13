@@ -32,7 +32,6 @@ model Event {
   ticketPrice    Int
   totalSeats     Int
   availableSeats Int
-  isCancelled    Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }
