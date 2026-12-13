@@ -12,13 +12,22 @@ function createTestApp(overrides?: {
   findUser?: ReturnType<typeof vi.fn>
   createEvent?: ReturnType<typeof vi.fn>
   findManyEvents?: ReturnType<typeof vi.fn>
+  updateEvent?: ReturnType<typeof vi.fn>
+  deleteEvent?: ReturnType<typeof vi.fn>
 }) {
   const findUser = overrides?.findUser ?? vi.fn()
   const createEvent = overrides?.createEvent ?? vi.fn()
   const findManyEvents = overrides?.findManyEvents ?? vi.fn()
+  const updateEvent = overrides?.updateEvent ?? vi.fn()
+  const deleteEvent = overrides?.deleteEvent ?? vi.fn()
   const prisma = {
     user: { findUnique: findUser },
-    event: { create: createEvent, findMany: findManyEvents },
+    event: {
+      create: createEvent,
+      findMany: findManyEvents,
+      update: updateEvent,
+      delete: deleteEvent,
+    },
   } as unknown as PrismaClient
 
   const app = express()
@@ -34,7 +43,7 @@ function createTestApp(overrides?: {
   }
   app.use(errorHandler)
 
-  return { app, findUser, createEvent, findManyEvents, forwardedErrors }
+  return { app, findUser, createEvent, findManyEvents, updateEvent, deleteEvent, forwardedErrors }
 }
 
 describe('POST /api/events', () => {
@@ -312,5 +321,27 @@ describe('GET /api/events/search', () => {
       },
       orderBy: { dateTime: 'asc' },
     })
+  })
+})
+
+describe('PUT /api/events/:id', () => {
+  it('rejects non-admin users with 403', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const updateEvent = vi.fn()
+    const { app } = createTestApp({ findUser, updateEvent })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .put('/api/events/11111111-1111-4111-8111-111111111111')
+      .set('Cookie', `access_token=${token}`)
+      .send({})
+      .expect(403, { error: 'Forbidden' })
+
+    expect(updateEvent).not.toHaveBeenCalled()
   })
 })
