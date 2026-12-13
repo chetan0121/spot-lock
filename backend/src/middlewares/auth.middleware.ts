@@ -49,9 +49,12 @@ export function createAuthMiddleware({
         where: { id: userId },
         select: { id: true, name: true, email: true, role: true },
       })
-      if (user) {
-        req.user = user
+      if (!user) {
+        res.status(401).json({ error: 'Invalid or expired token' })
+        return
       }
+
+      req.user = user
       next()
     } catch (error) {
       next(error)
