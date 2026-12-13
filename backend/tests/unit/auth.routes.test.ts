@@ -245,3 +245,19 @@ describe('registration input and error handling', () => {
     expect(forwardedErrors).toEqual([persistenceError])
   })
 })
+
+describe('logout route', () => {
+  it('clears the access_token cookie and returns 200', async () => {
+    const { app } = createTestApp(vi.fn())
+
+    const response = await request(app)
+      .post('/api/auth/logout')
+      .expect(200, { message: 'Logged out' })
+
+    const setCookieHeader = response.headers['set-cookie']?.[0]
+    expect(setCookieHeader).toContain('access_token=;')
+    expect(setCookieHeader).toContain('HttpOnly')
+    expect(setCookieHeader).toContain('Path=/')
+    expect(setCookieHeader).toContain('SameSite=Lax')
+  })
+})
