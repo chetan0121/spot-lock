@@ -29,6 +29,20 @@ export async function bookEventTickets({
       return { ok: false, status: 409, error: 'Event has already started' }
     }
 
+    const updated = await tx.event.updateMany({
+      where: {
+        id: eventId,
+        dateTime: { gt: now },
+        availableSeats: { gte: tickets },
+      },
+      data: {
+        availableSeats: { decrement: tickets },
+      },
+    })
+    if (updated.count === 0) {
+      return { ok: false, status: 409, error: 'Not enough seats available' }
+    }
+
     return { ok: true, status: 201, booking: null }
   })
 }
