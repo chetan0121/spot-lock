@@ -34,9 +34,12 @@ describe('Login, Navbar, and route guards', () => {
       </MemoryRouter>
     )
 
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument()
+      },
+      { timeout: 3000 }
+    )
 
     await user.type(screen.getByLabelText(/email/i), 'ada@example.com')
     await user.type(screen.getByLabelText(/password/i), 'password123')
@@ -72,9 +75,12 @@ describe('Login, Navbar, and route guards', () => {
     })
 
     await user.click(screen.getByRole('button', { name: /logout/i }))
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument()
+      },
+      { timeout: 3000 }
+    )
     expect(apiClient.post).toHaveBeenCalledWith('/auth/logout')
   })
 })

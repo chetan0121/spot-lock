@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi, type EventSearchFilters } from '../api/events.ts'
+import { BookingModal } from '../components/BookingModal.tsx'
 import { EventCard } from '../components/EventCard.tsx'
 import { EventFilters } from '../components/EventFilters.tsx'
-import type { EventItem } from '../types/index.ts'
+import type { BookingItem, EventItem } from '../types/index.ts'
+import { formatPaiseToInr } from '../utils/format.ts'
 
 export function EventsPage() {
   const [events, setEvents] = useState<EventItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null)
+  const [bookingNotice, setBookingNotice] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -39,6 +43,7 @@ export function EventsPage() {
   async function handleSearch(filters: EventSearchFilters) {
     setIsLoading(true)
     setError(null)
+    setBookingNotice(null)
     try {
       const data = await eventsApi.searchEvents(filters)
       setEvents(data)
@@ -52,6 +57,7 @@ export function EventsPage() {
   async function handleReset() {
     setIsLoading(true)
     setError(null)
+    setBookingNotice(null)
     try {
       const data = await eventsApi.listUpcoming()
       setEvents(data)
@@ -60,6 +66,20 @@ export function EventsPage() {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  function handleBooked(booking: BookingItem) {
+    setEvents(prev =>
+      prev.map(item =>
+        item.id === booking.eventId
+          ? { ...item, availableSeats: Math.max(0, item.availableSeats - booking.tickets) }
+          : item
+      )
+    )
+    setBookingNotice(
+      `Booking confirmed for ${booking.tickets} ticket(s) (${formatPaiseToInr(booking.totalPrice)}).`
+    )
+    setSelectedEvent(null)
   }
 
   return (
@@ -73,6 +93,12 @@ export function EventsPage() {
         onReset={() => void handleReset()}
         isSearching={isLoading}
       />
+
+      {bookingNotice && (
+        <p className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          {bookingNotice}
+        </p>
+      )}
 
       {isLoading && <p className="text-sm text-slate-600">Loading events...</p>}
 
@@ -91,9 +117,17 @@ export function EventsPage() {
       {!isLoading && !error && events.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {events.map(event => (
-            <EventCard key={event.id} event={event} />
+            <EventCard key={event.id} event={event} onBookClick={setSelectedEvent} />
           ))}
         </div>
+      )}
+
+      {selectedEvent && (
+        <BookingModal
+          event={selectedEvent}
+          onClose={() => setSelectedEvent(null)}
+          onBooked={handleBooked}
+        />
       )}
     </section>
   )
