@@ -7,11 +7,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import request from 'supertest'
 import { PrismaClient } from '../../src/generated/prisma/client.ts'
 import { createApp } from '../../src/app.ts'
-import { resolveTestDatabaseUrl } from '../../src/config/database-url.ts'
 import { createAuthRouter } from '../../src/modules/auth/auth.routes.ts'
 import { createEventsRouter } from '../../src/modules/events/events.routes.ts'
 
-const testDatabaseUrl = resolveTestDatabaseUrl(process.env)
+const testDatabaseUrl = process.env.TEST_DATABASE_URL
 if (!testDatabaseUrl) {
   throw new Error('TEST_DATABASE_URL must be configured for auth integration tests')
 }
