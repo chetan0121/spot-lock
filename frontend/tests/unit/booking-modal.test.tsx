@@ -207,7 +207,9 @@ describe('Ticket booking flow', () => {
   it('allows booking more than 200 tickets when total price is within 2,000,000,000 paise', async () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.get).mockResolvedValueOnce({
-      data: { events: [buildEvent({ availableSeats: 500, totalSeats: 500, ticketPrice: 1000 })] },
+      data: {
+        events: [buildEvent({ availableSeats: 500, totalSeats: 500, ticketPrice: 1000 })],
+      },
     })
     vi.mocked(apiClient.post).mockResolvedValueOnce({
       data: {
