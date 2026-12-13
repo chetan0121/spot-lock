@@ -100,7 +100,7 @@ export function AdminEventForm({
           return
         }
         if (parsedSeats > MAX_POSSIBLE_TOTAL_SEATS) {
-          onValidationError('Total seats cannot exceed 1,000,000')
+          onValidationError('Total seats cannot exceed 10,000,000')
           return
         }
         await onCreate({ ...basePayload, totalSeats: parsedSeats })

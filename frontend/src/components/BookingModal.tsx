@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { bookingsApi } from '../api/bookings.ts'
 import { getApiErrorMessage } from '../api/client.ts'
 import { ErrorAlert } from './ErrorAlert.tsx'
-import { MAX_TICKETS_PER_BOOKING, type BookingItem, type EventItem } from '../types/index.ts'
+import { MAX_BOOKING_TOTAL_PAISE, type BookingItem, type EventItem } from '../types/index.ts'
 import { formatPaiseToInr } from '../utils/format.ts'
 
 export interface BookingModalProps {
@@ -24,12 +24,11 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const maxAllowedTickets = Math.min(event.availableSeats, MAX_TICKETS_PER_BOOKING)
   const parsedTickets = Number(ticketsInput)
   const isValidInteger =
     ticketsInput.trim() !== '' && Number.isInteger(parsedTickets) && parsedTickets >= 1
   const previewTotal = isValidInteger ? parsedTickets * event.ticketPrice : 0
-  const numericCurrent = clampQuantity(ticketsInput, maxAllowedTickets)
+  const numericCurrent = clampQuantity(ticketsInput, event.availableSeats)
 
   function handleBlur() {
     setTicketsInput(String(clampQuantity(ticketsInput, event.availableSeats)))
@@ -37,7 +36,7 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
 
   function handleStep(delta: number) {
     setError(null)
-    const next = Math.max(0, Math.min(maxAllowedTickets, numericCurrent + delta))
+    const next = Math.max(0, Math.min(event.availableSeats, numericCurrent + delta))
     setTicketsInput(String(next))
   }
 
@@ -50,13 +49,13 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
       return
     }
 
-    if (parsedTickets > MAX_TICKETS_PER_BOOKING) {
-      setError(`You can book up to ${MAX_TICKETS_PER_BOOKING} tickets per transaction`)
+    if (parsedTickets > event.availableSeats) {
+      setError(`Cannot exceed available seats (${event.availableSeats})`)
       return
     }
 
-    if (parsedTickets > event.availableSeats) {
-      setError(`Cannot exceed available seats (${event.availableSeats})`)
+    if (parsedTickets * event.ticketPrice > MAX_BOOKING_TOTAL_PAISE) {
+      setError('Booking total cannot exceed ₹2,00,00,000.00')
       return
     }
 

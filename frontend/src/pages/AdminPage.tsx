@@ -80,7 +80,7 @@ export function AdminPage() {
       return
     }
     if (seats > MAX_POSSIBLE_TOTAL_SEATS) {
-      setError('Seats to add cannot exceed 1,000,000')
+      setError('Seats to add cannot exceed 10,000,000')
       return
     }
 
