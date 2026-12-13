@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 import { requireRole } from '../../middlewares/role.middleware.ts'
-import { isUniqueConstraintError } from '../../utils/prisma-errors.ts'
+import { isRecordNotFoundError, isUniqueConstraintError } from '../../utils/prisma-errors.ts'
 import { buildEventSearchWhere, searchEventsQuerySchema } from './event-search.ts'
 
 const eventIdSchema = z.uuid()
@@ -115,6 +115,11 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
       })
       res.status(200).json({ event })
     } catch (error) {
+      if (isRecordNotFoundError(error)) {
+        res.status(404).json({ error: 'Event not found' })
+        return
+      }
+
       next(error)
     }
   })
