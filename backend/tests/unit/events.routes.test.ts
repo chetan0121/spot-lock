@@ -192,4 +192,27 @@ describe('GET /api/events', () => {
 
     expect(findManyEvents).not.toHaveBeenCalled()
   })
+
+  it('lists upcoming events ordered by dateTime ascending', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const events = [{ id: 'event-1', name: 'Upcoming Show' }]
+    const findManyEvents = vi.fn().mockResolvedValue(events)
+    const { app } = createTestApp({ findUser, findManyEvents })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .get('/api/events')
+      .set('Cookie', `access_token=${token}`)
+      .expect(200, { events })
+
+    expect(findManyEvents).toHaveBeenCalledWith({
+      where: { dateTime: { gt: expect.any(Date) } },
+      orderBy: { dateTime: 'asc' },
+    })
+  })
 })
