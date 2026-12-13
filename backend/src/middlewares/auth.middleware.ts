@@ -8,7 +8,13 @@ export type AuthMiddlewareDependencies = {
 
 export function createAuthMiddleware(_deps: AuthMiddlewareDependencies): RequestHandler {
   void _deps
-  return (_req, _res, next) => {
+  return (req, res, next) => {
+    const token: unknown = req.cookies?.access_token
+    if (typeof token !== 'string' || token.length === 0) {
+      res.status(401).json({ error: 'Authentication required' })
+      return
+    }
+
     next()
   }
 }
