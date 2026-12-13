@@ -224,4 +224,55 @@ describe('POST /api/bookings/:id/cancel', () => {
 
     expect(updateMany).not.toHaveBeenCalled()
   })
+
+  it('conditionally cancels a confirmed booking and restores event seats once', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const bookingId = '11111111-1111-4111-8111-111111111111'
+    const eventId = '22222222-2222-4222-8222-222222222222'
+    const existingBooking = {
+      id: bookingId,
+      userId: 'user-1',
+      eventId,
+      tickets: 3,
+      totalPrice: 75000,
+      status: 'confirmed',
+      event: { dateTime: new Date(Date.now() + 3_600_000) },
+    }
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 })
+    const updateEvent = vi.fn().mockResolvedValue({ id: eventId, availableSeats: 13 })
+    const tx = {
+      booking: {
+        findUnique: vi.fn().mockResolvedValue(existingBooking),
+        updateMany,
+      },
+      event: { update: updateEvent },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    const response = await request(app)
+      .post(`/api/bookings/${bookingId}/cancel`)
+      .set('Cookie', `access_token=${token}`)
+      .expect(200)
+
+    expect(response.body.booking).toMatchObject({
+      id: bookingId,
+      status: 'cancelled',
+      tickets: 3,
+    })
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { id: bookingId, userId: 'user-1', status: 'confirmed' },
+      data: { status: 'cancelled' },
+    })
+    expect(updateEvent).toHaveBeenCalledWith({
+      where: { id: eventId },
+      data: { availableSeats: { increment: 3 } },
+    })
+  })
 })
