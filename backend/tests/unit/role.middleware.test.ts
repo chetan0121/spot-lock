@@ -27,4 +27,15 @@ describe('role authorization middleware', () => {
 
     await request(app).get('/admin').expect(403, { error: 'Forbidden' })
   })
+
+  it('allows users with the required role to proceed', async () => {
+    const app = createTestApp({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+
+    await request(app).get('/admin').expect(200, { ok: true })
+  })
 })
