@@ -4,7 +4,11 @@ import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 import { requireRole } from '../../middlewares/role.middleware.ts'
 import { bookEventTickets } from '../bookings/bookings.service.ts'
-import { MAX_TICKETS_PER_BOOKING } from './event-limits.ts'
+import {
+  MAX_POSSIBLE_TOTAL_SEATS,
+  MAX_TICKET_PRICE_PAISE_PER_BOOKING,
+  MAX_TICKETS_PER_BOOKING,
+} from './event-limits.ts'
 import { eventCategorySchema, searchEventsQuerySchema } from './event-search.ts'
 import {
   addEventSeats,
@@ -29,7 +33,7 @@ const eventBaseFields = {
   category: eventCategorySchema,
   dateTime: z.coerce.date(),
   endsAt: z.coerce.date(),
-  ticketPrice: z.number().int().min(0),
+  ticketPrice: z.number().int().min(0).max(MAX_TICKET_PRICE_PAISE_PER_BOOKING),
 }
 
 function hasValidEndTime(data: { dateTime: Date; endsAt: Date }): boolean {
@@ -41,7 +45,7 @@ const endTimeRule = [hasValidEndTime, { message: 'endsAt must be after dateTime'
 const createEventSchema = z
   .object({
     ...eventBaseFields,
-    totalSeats: z.number().int().min(1),
+    totalSeats: z.number().int().min(1).max(MAX_POSSIBLE_TOTAL_SEATS),
   })
   .refine(...endTimeRule)
 
