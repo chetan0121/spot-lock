@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Navbar } from './components/Navbar.tsx'
 import { AuthProvider, useAuth } from './context/AuthContext.tsx'
+import { AdminPage } from './pages/AdminPage.tsx'
 import { EventsPage } from './pages/EventsPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { MyBookingsPage } from './pages/MyBookingsPage.tsx'
@@ -16,6 +17,24 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (!user) {
     return <Navigate to="/login" replace />
+  }
+
+  return <>{children}</>
+}
+
+function AdminRoute({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth()
+
+  if (isLoading) {
+    return <p className="text-sm text-slate-600">Loading session...</p>
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />
+  }
+
+  if (user.role !== 'admin') {
+    return <Navigate to="/" replace />
   }
 
   return <>{children}</>
@@ -49,9 +68,9 @@ export function App() {
             <Route
               path="/admin"
               element={
-                <ProtectedRoute>
-                  <section>Admin</section>
-                </ProtectedRoute>
+                <AdminRoute>
+                  <AdminPage />
+                </AdminRoute>
               }
             />
             <Route path="*" element={<Navigate to="/" replace />} />
