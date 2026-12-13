@@ -9,6 +9,7 @@ import { PrismaClient } from '../../src/generated/prisma/client.ts'
 import { createApp } from '../../src/app.ts'
 import { resolveTestDatabaseUrl } from '../../src/config/database-url.ts'
 import { createAuthRouter } from '../../src/modules/auth/auth.routes.ts'
+import { createEventsRouter } from '../../src/modules/events/events.routes.ts'
 
 const testDatabaseUrl = resolveTestDatabaseUrl(process.env)
 if (!testDatabaseUrl) {
@@ -29,6 +30,7 @@ const prisma = new PrismaClient({
 })
 const email = `register-${randomUUID()}@example.com`
 const loginEmail = `login-${randomUUID()}@example.com`
+const adminEmail = `admin-${randomUUID()}@example.com`
 const testJwtSecret = 'integration-test-secret-that-is-long-enough-for-jwt-signing'
 const app = createApp({
   checkDatabase: async () => {},
@@ -38,21 +40,34 @@ const app = createApp({
     jwtSecret: testJwtSecret,
     isProduction: false,
   }),
+  eventsRouter: createEventsRouter({
+    prisma,
+    jwtSecret: testJwtSecret,
+  }),
 })
 
 beforeAll(async () => {
-  await prisma.user.create({
-    data: {
-      name: 'Login User',
-      email: loginEmail,
-      passwordHash: await argon2.hash('secure-password'),
-      role: 'user',
-    },
+  const passwordHash = await argon2.hash('secure-password')
+  await prisma.user.createMany({
+    data: [
+      {
+        name: 'Login User',
+        email: loginEmail,
+        passwordHash,
+        role: 'user',
+      },
+      {
+        name: 'Admin User',
+        email: adminEmail,
+        passwordHash,
+        role: 'admin',
+      },
+    ],
   })
 })
 
 afterAll(async () => {
-  await prisma.user.deleteMany({ where: { email: { in: [email, loginEmail] } } })
+  await prisma.user.deleteMany({ where: { email: { in: [email, loginEmail, adminEmail] } } })
   await prisma.$disconnect()
 })
 
@@ -131,5 +146,58 @@ describe('POST /api/auth/login', () => {
       .set('Origin', 'http://localhost:5173')
       .send({ email: `missing-${randomUUID()}@example.com`, password: 'secure-password' })
       .expect(401, { error: 'Invalid email or password' })
+  })
+})
+
+describe('session and role protection', () => {
+  it('returns only user name on GET /api/auth/me and rejects unauthenticated requests', async () => {
+    await request(app).get('/api/auth/me').expect(401, { error: 'Authentication required' })
+
+    const loginResponse = await request(app)
+      .post('/api/auth/login')
+      .set('Origin', 'http://localhost:5173')
+      .send({ email: loginEmail, password: 'secure-password' })
+      .expect(200)
+
+    const cookie = loginResponse.headers['set-cookie']?.[0] ?? ''
+
+    const meResponse = await request(app).get('/api/auth/me').set('Cookie', cookie).expect(200)
+    expect(meResponse.body).toEqual({ user: { name: 'Login User' } })
+
+    const logoutResponse = await request(app)
+      .post('/api/auth/logout')
+      .set('Origin', 'http://localhost:5173')
+      .set('Cookie', cookie)
+      .expect(200, { message: 'Logged out' })
+
+    expect(logoutResponse.headers['set-cookie']?.[0]).toContain('access_token=;')
+  })
+
+  it('rejects normal users from admin endpoints with 403 and allows persisted admins', async () => {
+    const userLogin = await request(app)
+      .post('/api/auth/login')
+      .set('Origin', 'http://localhost:5173')
+      .send({ email: loginEmail, password: 'secure-password' })
+      .expect(200)
+
+    await request(app)
+      .post('/api/events')
+      .set('Origin', 'http://localhost:5173')
+      .set('Cookie', userLogin.headers['set-cookie']?.[0] ?? '')
+      .send({})
+      .expect(403, { error: 'Forbidden' })
+
+    const adminLogin = await request(app)
+      .post('/api/auth/login')
+      .set('Origin', 'http://localhost:5173')
+      .send({ email: adminEmail, password: 'secure-password' })
+      .expect(200)
+
+    await request(app)
+      .post('/api/events')
+      .set('Origin', 'http://localhost:5173')
+      .set('Cookie', adminLogin.headers['set-cookie']?.[0] ?? '')
+      .send({})
+      .expect(400, { error: 'Invalid event details' })
   })
 })
