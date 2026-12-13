@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "build": "npm run prisma:generate && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "npm run prisma:generate && node --env-file-if-exists=.env --watch src/server.ts",
     "start": "node --env-file-if-exists=.env dist/server.js",
     "test": "vitest run tests/unit",
