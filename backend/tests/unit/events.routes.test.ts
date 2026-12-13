@@ -11,12 +11,14 @@ const testJwtSecret = 'unit-test-secret-that-is-long-enough-for-jwt-signing'
 function createTestApp(overrides?: {
   findUser?: ReturnType<typeof vi.fn>
   createEvent?: ReturnType<typeof vi.fn>
+  findManyEvents?: ReturnType<typeof vi.fn>
 }) {
   const findUser = overrides?.findUser ?? vi.fn()
   const createEvent = overrides?.createEvent ?? vi.fn()
+  const findManyEvents = overrides?.findManyEvents ?? vi.fn()
   const prisma = {
     user: { findUnique: findUser },
-    event: { create: createEvent },
+    event: { create: createEvent, findMany: findManyEvents },
   } as unknown as PrismaClient
 
   const app = express()
@@ -32,7 +34,7 @@ function createTestApp(overrides?: {
   }
   app.use(errorHandler)
 
-  return { app, findUser, createEvent, forwardedErrors }
+  return { app, findUser, createEvent, findManyEvents, forwardedErrors }
 }
 
 describe('POST /api/events', () => {
@@ -178,5 +180,16 @@ describe('POST /api/events', () => {
       .expect(409, { error: 'An event with this code already exists' })
 
     expect(forwardedErrors).toHaveLength(0)
+  })
+})
+
+describe('GET /api/events', () => {
+  it('rejects unauthenticated requests with 401', async () => {
+    const findManyEvents = vi.fn()
+    const { app } = createTestApp({ findManyEvents })
+
+    await request(app).get('/api/events').expect(401, { error: 'Authentication required' })
+
+    expect(findManyEvents).not.toHaveBeenCalled()
   })
 })
