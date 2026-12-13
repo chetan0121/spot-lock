@@ -1,5 +1,10 @@
 export type UserRole = 'user' | 'admin'
 
+export const MAX_TICKET_PRICE_PAISE_PER_BOOKING = 10_000_000
+export const MAX_TICKETS_PER_BOOKING = 200
+export const MAX_BOOKING_TOTAL_PAISE = 2_000_000_000
+export const MAX_POSSIBLE_TOTAL_SEATS = 1_000_000
+
 export const EVENT_CATEGORIES = [
   'Concert',
   'Conference',
