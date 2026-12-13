@@ -372,4 +372,58 @@ describe('PUT /api/events/:id', () => {
 
     expect(updateEvent).not.toHaveBeenCalled()
   })
+
+  it('updates event details without modifying seat counts and returns 200', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const eventId = '11111111-1111-4111-8111-111111111111'
+    const updatedEvent = {
+      id: eventId,
+      eventCode: 'EVT-001',
+      name: 'Updated Conf',
+      venue: 'Main Hall',
+      category: 'Conference',
+      dateTime: '2026-12-20T12:30:00.000Z',
+      endsAt: '2026-12-20T14:30:00.000Z',
+      ticketPrice: 60000,
+      totalSeats: 100,
+      availableSeats: 80,
+    }
+    const updateEvent = vi.fn().mockResolvedValue(updatedEvent)
+    const { app } = createTestApp({ findUser, updateEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .put(`/api/events/${eventId}`)
+      .set('Cookie', `access_token=${token}`)
+      .send({
+        eventCode: ' EVT-001 ',
+        name: ' Updated Conf ',
+        venue: ' Main Hall ',
+        category: ' Conference ',
+        dateTime: '2026-12-20T18:00:00+05:30',
+        endsAt: '2026-12-20T20:00:00+05:30',
+        ticketPrice: 60000,
+        totalSeats: 999,
+        availableSeats: 999,
+      })
+      .expect(200, { event: updatedEvent })
+
+    expect(updateEvent).toHaveBeenCalledWith({
+      where: { id: eventId },
+      data: {
+        eventCode: 'EVT-001',
+        name: 'Updated Conf',
+        venue: 'Main Hall',
+        category: 'Conference',
+        dateTime: new Date('2026-12-20T18:00:00+05:30'),
+        endsAt: new Date('2026-12-20T20:00:00+05:30'),
+        ticketPrice: 60000,
+      },
+    })
+  })
 })
