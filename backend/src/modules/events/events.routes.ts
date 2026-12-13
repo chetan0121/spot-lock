@@ -52,7 +52,7 @@ const createEventSchema = z
 const updateEventSchema = z.object(eventBaseFields).refine(...endTimeRule)
 
 const addSeatsSchema = z.object({
-  seats: z.number().int().min(1),
+  seats: z.number().int().min(1).max(MAX_POSSIBLE_TOTAL_SEATS),
 })
 
 const bookEventSchema = z.object({
