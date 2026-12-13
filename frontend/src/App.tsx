@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Navbar } from './components/Navbar.tsx'
 import { AuthProvider, useAuth } from './context/AuthContext.tsx'
+import { EventsPage } from './pages/EventsPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
 
@@ -32,7 +33,7 @@ export function App() {
               path="/"
               element={
                 <ProtectedRoute>
-                  <section>Events</section>
+                  <EventsPage />
                 </ProtectedRoute>
               }
             />
