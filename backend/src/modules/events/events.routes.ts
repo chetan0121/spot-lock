@@ -24,6 +24,12 @@ export type EventsRouterDependencies = {
   jwtSecret: string
 }
 
+function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002'
+  )
+}
+
 export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependencies): Router {
   const router = Router()
   const authenticate = createAuthMiddleware({ prisma, jwtSecret })
@@ -47,6 +53,11 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
       })
       res.status(201).json({ event })
     } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        res.status(409).json({ error: 'An event with this code already exists' })
+        return
+      }
+
       next(error)
     }
   })
