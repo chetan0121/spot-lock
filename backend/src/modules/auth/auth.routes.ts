@@ -108,7 +108,7 @@ export function createAuthRouter({
   })
 
   router.get('/me', authenticate, (req, res) => {
-    res.status(200).json({ user: { name: req.user?.name } })
+    res.status(200).json({ user: { name: req.user?.name, role: req.user?.role } })
   })
 
   return router
