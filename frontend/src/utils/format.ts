@@ -33,6 +33,7 @@ export function toIstInputValue(isoString: string): string {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
+    hourCycle: 'h23',
   }).formatToParts(new Date(isoString))
 
   const get = (type: string) => parts.find(p => p.type === type)?.value ?? ''
