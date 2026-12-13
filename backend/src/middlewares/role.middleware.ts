@@ -3,7 +3,7 @@ import type { UserRole } from '../generated/prisma/client.ts'
 
 export function requireRole(...roles: UserRole[]): RequestHandler {
   void roles
-  return (_req, _res, next) => {
-    next()
+  return (_req, res) => {
+    res.status(403).json({ error: 'Forbidden' })
   }
 }
