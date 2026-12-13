@@ -12,18 +12,24 @@ enum UserRole {
   admin
 }
 
+enum BookingStatus {
+  confirmed
+  cancelled
+}
+
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
   name         String
-  email        String   @unique
+  email        String    @unique
   passwordHash String
-  role         UserRole @default(user)
-  createdAt    DateTime @default(now())
+  role         UserRole  @default(user)
+  createdAt    DateTime  @default(now())
+  bookings     Booking[]
 }
 
 model Event {
-  id             String   @id @default(uuid()) @db.Uuid
-  eventCode      String   @unique
+  id             String    @id @default(uuid()) @db.Uuid
+  eventCode      String    @unique
   name           String
   venue          String
   category       String
@@ -32,6 +38,20 @@ model Event {
   ticketPrice    Int
   totalSeats     Int
   availableSeats Int
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  bookings       Booking[]
+}
+
+model Booking {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String        @db.Uuid
+  eventId    String        @db.Uuid
+  tickets    Int
+  totalPrice Int
+  status     BookingStatus @default(confirmed)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  user       User          @relation(fields: [userId], references: [id])
+  event      Event         @relation(fields: [eventId], references: [id])
 }
