@@ -10,6 +10,14 @@ export interface AddSeatsModalProps {
   onSeatsAdded: (updatedEvent: EventItem) => void
 }
 
+function clampSeats(raw: string, maxSeats: number): number {
+  const parsed = Number(raw)
+  if (raw.trim() === '' || Number.isNaN(parsed)) {
+    return 0
+  }
+  return Math.max(0, Math.min(maxSeats, Math.trunc(parsed)))
+}
+
 export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalProps) {
   const [seatsInput, setSeatsInput] = useState('1')
   const [error, setError] = useState<string | null>(null)
@@ -20,10 +28,11 @@ export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalPro
   const isValidInteger =
     seatsInput.trim() !== '' && Number.isInteger(parsedSeats) && parsedSeats >= 1
   const previewAdd = isValidInteger ? parsedSeats : 0
-  const numericCurrent =
-    seatsInput.trim() === '' || Number.isNaN(parsedSeats)
-      ? 0
-      : Math.max(0, Math.min(maxAddable, Math.trunc(parsedSeats)))
+  const numericCurrent = clampSeats(seatsInput, maxAddable)
+
+  function handleBlur() {
+    setSeatsInput(String(clampSeats(seatsInput, maxAddable)))
+  }
 
   function handleStep(delta: number) {
     setError(null)
@@ -73,7 +82,7 @@ export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalPro
               {event.name} ({event.eventCode})
             </p>
             <p className="mt-0.5 text-xs text-slate-500">
-              Current capacity: {event.availableSeats} / {event.totalSeats} seats
+              Current capacity: {event.availableSeats} / {event.totalSeats} seats left
             </p>
           </div>
           <button
@@ -125,6 +134,7 @@ export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalPro
                 step="1"
                 value={seatsInput}
                 onChange={e => setSeatsInput(e.target.value)}
+                onBlur={handleBlur}
                 className="w-full [appearance:textfield] bg-transparent text-center text-base font-semibold text-slate-900 tabular-nums focus:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
               <button

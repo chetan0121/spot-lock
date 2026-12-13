@@ -154,13 +154,14 @@ export function AdminPage() {
                     <div className="col-span-2">
                       <dt className="text-xs font-medium text-slate-500">Schedule (IST)</dt>
                       <dd className="text-slate-900">
-                        {formatIstDateTime(event.dateTime)} – {formatIstDateTime(event.endsAt)}
+                        {formatIstDateTime(event.dateTime, false)} –{' '}
+                        {formatIstDateTime(event.endsAt, false)}
                       </dd>
                     </div>
                     <div className="col-span-2">
                       <dt className="text-xs font-medium text-slate-500">Capacity</dt>
                       <dd className="font-medium text-slate-900 tabular-nums">
-                        {event.availableSeats} / {event.totalSeats} seats
+                        {event.availableSeats} / {event.totalSeats} seats left
                       </dd>
                     </div>
                   </dl>

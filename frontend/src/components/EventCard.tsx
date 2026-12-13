@@ -54,7 +54,7 @@ export function EventCard({ event, onBookClick }: EventCardProps) {
           <div>
             <dt className="inline font-medium text-slate-700">Seats: </dt>
             <dd className="inline">
-              {event.availableSeats} / {event.totalSeats} seats
+              {event.availableSeats} / {event.totalSeats} seats left
             </dd>
           </div>
         </dl>

@@ -16,12 +16,23 @@ const istDateTimeFormatter = new Intl.DateTimeFormat('en-IN', {
   timeZoneName: 'short',
 })
 
+const istDateTimeShortFormatter = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+})
+
 export function formatPaiseToInr(paise: number): string {
   return inrFormatter.format(paise / 100)
 }
 
-export function formatIstDateTime(isoString: string): string {
-  return istDateTimeFormatter.format(new Date(isoString))
+export function formatIstDateTime(isoString: string, includeTimeZone = true): string {
+  const formatter = includeTimeZone ? istDateTimeFormatter : istDateTimeShortFormatter
+  return formatter.format(new Date(isoString))
 }
 
 export function toIstInputValue(isoString: string): string {
