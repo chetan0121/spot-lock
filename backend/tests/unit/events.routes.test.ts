@@ -506,4 +506,24 @@ describe('DELETE /api/events/:id', () => {
 
     expect(deleteEvent).toHaveBeenCalledWith({ where: { id: eventId } })
   })
+
+  it('returns 404 when deleting a non-existent event', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const notFoundError = Object.assign(new Error('not found'), { code: 'P2025' })
+    const deleteEvent = vi.fn().mockRejectedValue(notFoundError)
+    const { app, forwardedErrors } = createTestApp({ findUser, deleteEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .delete('/api/events/11111111-1111-4111-8111-111111111111')
+      .set('Cookie', `access_token=${token}`)
+      .expect(404, { error: 'Event not found' })
+
+    expect(forwardedErrors).toHaveLength(0)
+  })
 })
