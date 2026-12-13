@@ -55,7 +55,7 @@ describe('AdminPage event management', () => {
     await user.type(screen.getByLabelText(/event code/i), 'MUSIC-1')
     await user.type(screen.getByLabelText(/event name/i), 'Indie Fest')
     await user.type(screen.getByLabelText(/venue/i), 'Mumbai Arena')
-    await user.type(screen.getByLabelText(/category/i), 'Music')
+    await user.selectOptions(screen.getByLabelText(/category/i), 'Music')
     await user.type(screen.getByLabelText(/start time/i), '2099-12-20T18:00')
     await user.type(screen.getByLabelText(/end time/i), '2099-12-20T17:00')
     await user.type(screen.getByLabelText(/price \(inr\)/i), '500')
