@@ -20,6 +20,31 @@ const createEventSchema = z
     message: 'endsAt must be after dateTime',
   })
 
+const eventStatusSchema = z.enum(['Available', 'Full', 'Started', 'Done'])
+
+const searchEventsQuerySchema = z
+  .object({
+    name: z.string().trim().min(1).optional(),
+    venue: z.string().trim().min(1).optional(),
+    category: z.string().trim().min(1).optional(),
+    startDate: z.coerce.date().optional(),
+    endDate: z.coerce.date().optional(),
+    minPrice: z.coerce.number().int().min(0).optional(),
+    maxPrice: z.coerce.number().int().min(0).optional(),
+    status: z
+      .union([eventStatusSchema, z.array(eventStatusSchema)])
+      .optional()
+      .transform(val => (val === undefined ? undefined : Array.isArray(val) ? val : [val])),
+  })
+  .refine(
+    data => data.minPrice === undefined || data.maxPrice === undefined || data.minPrice <= data.maxPrice,
+    { message: 'minPrice cannot exceed maxPrice' }
+  )
+  .refine(
+    data => data.startDate === undefined || data.endDate === undefined || data.startDate <= data.endDate,
+    { message: 'startDate cannot be after endDate' }
+  )
+
 export type EventsRouterDependencies = {
   prisma: PrismaClient
   jwtSecret: string
@@ -41,7 +66,13 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
   })
 
-  router.get('/search', authenticate, (_req, res) => {
+  router.get('/search', authenticate, (req, res) => {
+    const parsedQuery = searchEventsQuerySchema.safeParse(req.query)
+    if (!parsedQuery.success) {
+      res.status(400).json({ error: 'Invalid search filters' })
+      return
+    }
+
     res.status(200).json({ events: [] })
   })
 
