@@ -2,15 +2,29 @@ services:
   development-database:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-spot_lock}
-      POSTGRES_USER: ${POSTGRES_USER:-spot_lock}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-password}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://spot_lock:local-dev-password@localhost:5432/spot_lock?schema=public}
+    entrypoint:
+      - sh
+      - -c
+      - |
+        rest="$${DATABASE_URL#*://}"
+        creds="$${rest%%@*}"
+        path="$${rest#*@}"
+        path="$${path#*/}"
+        export POSTGRES_USER="$${creds%%:*}"
+        export POSTGRES_PASSWORD="$${creds#*:}"
+        export POSTGRES_DB="$${path%%\?*}"
+        exec docker-entrypoint.sh postgres
     ports:
       - "5432:5432"
     volumes:
       - development-database-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-spot_lock} -d ${POSTGRES_DB:-spot_lock}"]
+      test:
+        [
+          "CMD-SHELL",
+          "rest=\"$${DATABASE_URL#*://}\"; creds=\"$${rest%%@*}\"; path=\"$${rest#*@}\"; path=\"$${path#*/}\"; pg_isready -h 127.0.0.1 -p 5432 -U \"$${creds%%:*}\" -d \"$${path%%\\?*}\"",
+        ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -18,15 +32,29 @@ services:
   test-database:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: ${TEST_POSTGRES_DB:-spot_lock_test}
-      POSTGRES_USER: ${TEST_POSTGRES_USER:-spot_lock}
-      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD:-local-dev-password}
+      TEST_DATABASE_URL: ${TEST_DATABASE_URL:-postgresql://spot_lock:local-dev-password@localhost:5433/spot_lock_test?schema=public}
+    entrypoint:
+      - sh
+      - -c
+      - |
+        rest="$${TEST_DATABASE_URL#*://}"
+        creds="$${rest%%@*}"
+        path="$${rest#*@}"
+        path="$${path#*/}"
+        export POSTGRES_USER="$${creds%%:*}"
+        export POSTGRES_PASSWORD="$${creds#*:}"
+        export POSTGRES_DB="$${path%%\?*}"
+        exec docker-entrypoint.sh postgres
     ports:
       - "5433:5432"
     volumes:
       - test-database-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${TEST_POSTGRES_USER:-spot_lock} -d ${TEST_POSTGRES_DB:-spot_lock_test}"]
+      test:
+        [
+          "CMD-SHELL",
+          "rest=\"$${TEST_DATABASE_URL#*://}\"; creds=\"$${rest%%@*}\"; path=\"$${rest#*@}\"; path=\"$${path#*/}\"; pg_isready -h 127.0.0.1 -p 5432 -U \"$${creds%%:*}\" -d \"$${path%%\\?*}\"",
+        ]
       interval: 5s
       timeout: 5s
       retries: 5
