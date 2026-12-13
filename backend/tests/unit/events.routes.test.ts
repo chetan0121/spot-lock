@@ -14,12 +14,14 @@ function createTestApp(overrides?: {
   findManyEvents?: ReturnType<typeof vi.fn>
   updateEvent?: ReturnType<typeof vi.fn>
   deleteEvent?: ReturnType<typeof vi.fn>
+  countBookings?: ReturnType<typeof vi.fn>
 }) {
   const findUser = overrides?.findUser ?? vi.fn()
   const createEvent = overrides?.createEvent ?? vi.fn()
   const findManyEvents = overrides?.findManyEvents ?? vi.fn()
   const updateEvent = overrides?.updateEvent ?? vi.fn()
   const deleteEvent = overrides?.deleteEvent ?? vi.fn()
+  const countBookings = overrides?.countBookings ?? vi.fn().mockResolvedValue(0)
   const prisma = {
     user: { findUnique: findUser },
     event: {
@@ -27,6 +29,9 @@ function createTestApp(overrides?: {
       findMany: findManyEvents,
       update: updateEvent,
       delete: deleteEvent,
+    },
+    booking: {
+      count: countBookings,
     },
   } as unknown as PrismaClient
 
@@ -43,7 +48,16 @@ function createTestApp(overrides?: {
   }
   app.use(errorHandler)
 
-  return { app, findUser, createEvent, findManyEvents, updateEvent, deleteEvent, forwardedErrors }
+  return {
+    app,
+    findUser,
+    createEvent,
+    findManyEvents,
+    updateEvent,
+    deleteEvent,
+    countBookings,
+    forwardedErrors,
+  }
 }
 
 describe('POST /api/events', () => {
@@ -525,6 +539,28 @@ describe('DELETE /api/events/:id', () => {
       .expect(404, { error: 'Event not found' })
 
     expect(forwardedErrors).toHaveLength(0)
+  })
+
+  it('rejects deletion with 409 when bookings exist for the event', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const eventId = '11111111-1111-4111-8111-111111111111'
+    const countBookings = vi.fn().mockResolvedValue(1)
+    const deleteEvent = vi.fn()
+    const { app } = createTestApp({ findUser, countBookings, deleteEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set('Cookie', `access_token=${token}`)
+      .expect(409, { error: 'Cannot delete an event with existing bookings' })
+
+    expect(countBookings).toHaveBeenCalledWith({ where: { eventId } })
+    expect(deleteEvent).not.toHaveBeenCalled()
   })
 })
 
