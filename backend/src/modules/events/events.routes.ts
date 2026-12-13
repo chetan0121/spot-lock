@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import type { PrismaClient } from '../../generated/prisma/client.ts'
+import type { Prisma, PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 import { requireRole } from '../../middlewares/role.middleware.ts'
 import { isUniqueConstraintError } from '../../utils/prisma-errors.ts'
@@ -66,14 +66,47 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
   })
 
-  router.get('/search', authenticate, (req, res) => {
+  router.get('/search', authenticate, async (req, res, next) => {
     const parsedQuery = searchEventsQuerySchema.safeParse(req.query)
     if (!parsedQuery.success) {
       res.status(400).json({ error: 'Invalid search filters' })
       return
     }
 
-    res.status(200).json({ events: [] })
+    const { name, venue, category, startDate, endDate, minPrice, maxPrice } = parsedQuery.data
+    const where: Prisma.EventWhereInput = {}
+
+    if (name) {
+      where.name = { contains: name, mode: 'insensitive' }
+    }
+    if (venue) {
+      where.venue = { contains: venue, mode: 'insensitive' }
+    }
+    if (category) {
+      where.category = { equals: category, mode: 'insensitive' }
+    }
+    if (startDate || endDate) {
+      where.dateTime = {
+        ...(startDate ? { gte: startDate } : {}),
+        ...(endDate ? { lte: endDate } : {}),
+      }
+    }
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      where.ticketPrice = {
+        ...(minPrice !== undefined ? { gte: minPrice } : {}),
+        ...(maxPrice !== undefined ? { lte: maxPrice } : {}),
+      }
+    }
+
+    try {
+      const events = await prisma.event.findMany({
+        where,
+        orderBy: { dateTime: 'asc' },
+      })
+      res.status(200).json({ events })
+    } catch (error) {
+      next(error)
+    }
   })
 
   router.post('/', authenticate, requireRole('admin'), async (req, res, next) => {
