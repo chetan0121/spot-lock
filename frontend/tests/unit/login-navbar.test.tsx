@@ -75,7 +75,10 @@ describe('Login, Navbar, and route guards', () => {
       expect(screen.getByRole('link', { name: /admin/i })).toBeInTheDocument()
     })
 
-    await user.click(screen.getByRole('button', { name: /logout/i }))
+    await user.click(screen.getByRole('button', { name: /toggle navigation menu/i }))
+    expect(screen.getByRole('navigation', { name: /mobile navigation/i })).toBeInTheDocument()
+
+    await user.click(screen.getAllByRole('button', { name: /logout/i })[0]!)
     await waitFor(
       () => {
         expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument()
