@@ -4,6 +4,7 @@ import {
   isRecordNotFoundError,
   isUniqueConstraintError,
 } from '../../utils/prisma-errors.ts'
+import { MAX_POSSIBLE_TOTAL_SEATS } from './event-limits.ts'
 import { buildEventSearchWhere, type SearchEventsQuery } from './event-search.ts'
 
 export type EventDetailsInput = {
@@ -114,25 +115,36 @@ export async function deleteEvent(
   }
 }
 
-/** Atomically increments both totalSeats and availableSeats for an event. */
+/** Atomically increments both totalSeats and availableSeats within the max capacity limit. */
 export async function addEventSeats(
   prisma: PrismaClient,
   eventId: string,
   seats: number
 ): Promise<EventMutationResult> {
-  try {
-    const event = await prisma.event.update({
+  return prisma.$transaction(async tx => {
+    const existing = await tx.event.findUnique({
       where: { id: eventId },
+      select: { id: true, totalSeats: true },
+    })
+    if (!existing) {
+      return { ok: false, status: 404, error: 'Event not found' }
+    }
+
+    const updated = await tx.event.updateMany({
+      where: {
+        id: eventId,
+        totalSeats: { lte: MAX_POSSIBLE_TOTAL_SEATS - seats },
+      },
       data: {
         totalSeats: { increment: seats },
         availableSeats: { increment: seats },
       },
     })
-    return { ok: true, status: 200, event }
-  } catch (error) {
-    if (isRecordNotFoundError(error)) {
-      return { ok: false, status: 404, error: 'Event not found' }
+    if (updated.count === 0) {
+      return { ok: false, status: 409, error: 'Total seats cannot exceed 1,000,000' }
     }
-    throw error
-  }
+
+    const event = await tx.event.findUnique({ where: { id: eventId } })
+    return { ok: true, status: 200, event }
+  })
 }
