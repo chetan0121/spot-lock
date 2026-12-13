@@ -220,4 +220,38 @@ describe('AdminPage event management', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/total seats cannot exceed 10,000,000/i)
     expect(apiClient.post).not.toHaveBeenCalled()
   })
+
+  it('preserves form inputs when creating an event fails with an API error', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [] } })
+    const conflictError = new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+      data: { error: 'An event with this code already exists' },
+      status: 409,
+      statusText: 'Conflict',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    })
+    vi.mocked(apiClient.post).mockRejectedValueOnce(conflictError)
+
+    render(<AdminPage />)
+
+    await user.type(screen.getByLabelText(/event code/i), 'DUP-1')
+    await user.type(screen.getByLabelText(/event name/i), 'Duplicate Event')
+    await user.type(screen.getByLabelText(/venue/i), 'Hall A')
+    await user.selectOptions(screen.getByLabelText(/category/i), 'Concert')
+    await user.type(screen.getByLabelText(/start time/i), '2030-01-01T10:00')
+    await user.type(screen.getByLabelText(/end time/i), '2030-01-01T12:00')
+    await user.type(screen.getByLabelText(/price \(inr\)/i), '500')
+    await user.type(screen.getByLabelText(/total seats/i), '100')
+
+    await user.click(screen.getByRole('button', { name: /create event/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'An event with this code already exists'
+      )
+    })
+    expect(screen.getByLabelText(/event code/i)).toHaveValue('DUP-1')
+    expect(screen.getByLabelText(/event name/i)).toHaveValue('Duplicate Event')
+  })
 })
