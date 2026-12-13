@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { Navbar } from './components/Navbar.tsx'
 import { AuthProvider, useAuth } from './context/AuthContext.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
+import { RegisterPage } from './pages/RegisterPage.tsx'
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, isLoading } = useAuth()
@@ -26,7 +27,7 @@ export function App() {
         <main className="mx-auto max-w-6xl px-4 py-8">
           <Routes>
             <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<section>Register</section>} />
+            <Route path="/register" element={<RegisterPage />} />
             <Route
               path="/"
               element={
