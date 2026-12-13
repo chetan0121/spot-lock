@@ -101,8 +101,8 @@ Approved product rules:
 
 Deployment is optional. If the user chooses to deploy, the current provider choices are:
 
-- Frontend: Vercel (configured with `frontend/vercel.json` SPA rewrites and `VITE_API_BASE_URL` pointing to the deployed API origin).
-- Backend: Render (Build Command runs `npm install && npm run build && npm run prisma:migrate:deploy && npm run prisma:seed`, Start Command runs `npm run start`).
+- Frontend: Vercel (`https://spot-lock-frontend-pi.vercel.app/`, configured with `frontend/vercel.json` SPA rewrites and `VITE_API_BASE_URL` pointing to the deployed API origin).
+- Backend: Render (`https://spot-lock.onrender.com`)
 - Production PostgreSQL: Neon
 
 Keep production configuration in the hosting providers' environment settings, not in committed files. A `GET /health` endpoint is optional and is useful if deployment or monitoring requires it.

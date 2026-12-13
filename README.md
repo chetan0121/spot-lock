@@ -6,6 +6,7 @@ For detailed product rules and technical design, see [docs/requirements.md](docs
 
 ## Contents
 
+- [Live Deployment](#live-deployment)
 - [Features](#features)
   - [User Capabilities](#user-capabilities)
   - [Admin Capabilities](#admin-capabilities)
@@ -17,6 +18,14 @@ For detailed product rules and technical design, see [docs/requirements.md](docs
 - [Local Setup and Running](#local-setup-and-running)
 - [Screenshots](#screenshots)
 - [My AI Usage](#my-ai-usage)
+
+---
+
+## Live Deployment
+
+- **Frontend (Vercel):** https://spot-lock-frontend-pi.vercel.app/
+- **Backend API (Render):** https://spot-lock.onrender.com (`GET /health` for service status)
+- **Database:** PostgreSQL hosted on **Neon**
 
 ---
 
