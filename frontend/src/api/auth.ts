@@ -1,3 +1,4 @@
+import { apiClient } from './client.ts'
 import type { AuthUser } from '../types/index.ts'
 
 export interface LoginPayload {
@@ -11,19 +12,24 @@ export interface RegisterPayload {
   password: string
 }
 
+interface AuthResponse {
+  user: AuthUser
+}
+
 export const authApi = {
   async me(): Promise<AuthUser> {
-    throw new Error('Not implemented')
+    const response = await apiClient.get<AuthResponse>('/auth/me')
+    return response.data.user
   },
-  async login(_payload: LoginPayload): Promise<AuthUser> {
-    void _payload
-    throw new Error('Not implemented')
+  async login(payload: LoginPayload): Promise<AuthUser> {
+    const response = await apiClient.post<AuthResponse>('/auth/login', payload)
+    return response.data.user
   },
-  async register(_payload: RegisterPayload): Promise<AuthUser> {
-    void _payload
-    throw new Error('Not implemented')
+  async register(payload: RegisterPayload): Promise<AuthUser> {
+    const response = await apiClient.post<AuthResponse>('/auth/register', payload)
+    return response.data.user
   },
   async logout(): Promise<void> {
-    throw new Error('Not implemented')
+    await apiClient.post('/auth/logout')
   },
 }

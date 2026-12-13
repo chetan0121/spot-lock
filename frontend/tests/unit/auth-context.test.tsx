@@ -26,7 +26,9 @@ function AuthHarness() {
         Trigger Login
       </button>
       <button
-        onClick={() => void register({ name: 'Ada', email: 'a@b.com', password: 'password123' })}
+        onClick={() =>
+          void register({ name: 'Ada', email: 'a@b.com', password: 'password123' })
+        }
       >
         Trigger Register
       </button>
