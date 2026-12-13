@@ -37,7 +37,7 @@ describe('EventsPage search and filters', () => {
     vi.resetAllMocks()
   })
 
-  it('keeps advanced filters collapsed behind Filters button, searches with dropdown category and statuses, then resets', async () => {
+  it('uses Status checklist dropdown (all checked by default), searches, and resets', async () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.get)
       .mockResolvedValueOnce({ data: { events: [buildEvent()] } })
@@ -56,14 +56,21 @@ describe('EventsPage search and filters', () => {
 
     await user.click(screen.getByRole('button', { name: /filters/i }))
     expect(screen.getByLabelText(/venue/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Available')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /status: all/i }))
+    expect(screen.getByLabelText('Available')).toBeChecked()
+    expect(screen.getByLabelText('Full')).toBeChecked()
+    expect(screen.getByLabelText('Started')).toBeChecked()
+    expect(screen.getByLabelText('Done')).toBeChecked()
 
     await user.type(screen.getByLabelText(/event name/i), 'Jazz')
     await user.type(screen.getByLabelText(/venue/i), 'Mumbai')
     await user.selectOptions(screen.getByLabelText(/category/i), 'Music')
     await user.type(screen.getByLabelText(/min price/i), '200')
     await user.type(screen.getByLabelText(/max price/i), '1000')
-    await user.click(screen.getByLabelText('Available'))
-    await user.click(screen.getByLabelText('Full'))
+    await user.click(screen.getByLabelText('Started'))
+    await user.click(screen.getByLabelText('Done'))
     await user.click(screen.getByRole('button', { name: /search/i }))
 
     await waitFor(() => {
@@ -81,9 +88,10 @@ describe('EventsPage search and filters', () => {
       expect(screen.getByText('React Summit India')).toBeInTheDocument()
     })
     expect(apiClient.get).toHaveBeenNthCalledWith(3, '/events')
+    expect(screen.getByRole('button', { name: /status: all/i })).toBeInTheDocument()
   })
 
-  it('supports date range filters, status deselection, and empty search', async () => {
+  it('supports date range filters and empty search with all statuses selected', async () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.get)
       .mockResolvedValueOnce({ data: { events: [buildEvent()] } })
@@ -99,8 +107,6 @@ describe('EventsPage search and filters', () => {
     await user.click(screen.getByRole('button', { name: /filters/i }))
     await user.type(screen.getByLabelText(/from date/i), '2026-12-20')
     await user.type(screen.getByLabelText(/to date/i), '2026-12-21')
-    await user.click(screen.getByLabelText('Available'))
-    await user.click(screen.getByLabelText('Available'))
     await user.click(screen.getByRole('button', { name: /search/i }))
 
     await waitFor(() => {
