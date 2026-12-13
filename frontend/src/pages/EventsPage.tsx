@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../api/client.ts'
-import { eventsApi } from '../api/events.ts'
+import { eventsApi, type EventSearchFilters } from '../api/events.ts'
 import { EventCard } from '../components/EventCard.tsx'
+import { EventFilters } from '../components/EventFilters.tsx'
 import type { EventItem } from '../types/index.ts'
 
 export function EventsPage() {
@@ -35,11 +36,43 @@ export function EventsPage() {
     }
   }, [])
 
+  async function handleSearch(filters: EventSearchFilters) {
+    setIsLoading(true)
+    setError(null)
+    try {
+      const data = await eventsApi.searchEvents(filters)
+      setEvents(data)
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to search events'))
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  async function handleReset() {
+    setIsLoading(true)
+    setError(null)
+    try {
+      const data = await eventsApi.listUpcoming()
+      setEvents(data)
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to load events'))
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold text-slate-900">Events</h2>
       </div>
+
+      <EventFilters
+        onSearch={filters => void handleSearch(filters)}
+        onReset={() => void handleReset()}
+        isSearching={isLoading}
+      />
 
       {isLoading && <p className="text-sm text-slate-600">Loading events...</p>}
 
