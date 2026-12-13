@@ -102,6 +102,7 @@ Use database foreign keys for the user and event relationships. Store the bookin
 - Event discovery (`GET /api/events`) returns upcoming events only; `GET /api/events/search` searches all non-deleted events (`Available`, `Full`, `Started`, `Done`).
 - Event search supports name, venue, category, date range, price range, and multi-select status (`Available`, `Full`, `Started`, `Done`). Multiple selected statuses use OR logic; other criteria use AND logic; empty status selection applies no status filter.
 - `PUT /api/events/:id` must not modify `totalSeats` or `availableSeats`; `POST /api/events/:id/add-seats` is exclusively responsible for increasing capacity (incrementing both `totalSeats` and `availableSeats` atomically). Capacity reduction is out of scope.
+- HTTP status conventions: `400 Bad Request` for invalid input (malformed UUIDs, non-positive quantities); `404 Not Found` when an event or booking does not exist; `409 Conflict` for valid requests that conflict with current resource state (insufficient seats, already-started events, already-cancelled bookings, duplicate codes, or deleting events with bookings).
 
 ### Booking rules
 
