@@ -1,7 +1,23 @@
 import { Router } from 'express'
+import { z } from 'zod'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 import { requireRole } from '../../middlewares/role.middleware.ts'
+
+const createEventSchema = z
+  .object({
+    eventCode: z.string().trim().min(1).max(64),
+    name: z.string().trim().min(1).max(150),
+    venue: z.string().trim().min(1).max(150),
+    category: z.string().trim().min(1).max(80),
+    dateTime: z.coerce.date(),
+    endsAt: z.coerce.date(),
+    ticketPrice: z.number().int().min(0),
+    totalSeats: z.number().int().min(1),
+  })
+  .refine(data => data.endsAt > data.dateTime, {
+    message: 'endsAt must be after dateTime',
+  })
 
 export type EventsRouterDependencies = {
   prisma: PrismaClient
@@ -12,7 +28,13 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
   const router = Router()
   const authenticate = createAuthMiddleware({ prisma, jwtSecret })
 
-  router.post('/', authenticate, requireRole('admin'), (_req, res) => {
+  router.post('/', authenticate, requireRole('admin'), (req, res) => {
+    const parsedBody = createEventSchema.safeParse(req.body)
+    if (!parsedBody.success) {
+      res.status(400).json({ error: 'Invalid event details' })
+      return
+    }
+
     res.status(201).end()
   })
 
