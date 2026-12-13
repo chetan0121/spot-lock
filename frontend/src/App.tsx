@@ -4,6 +4,7 @@ import { Navbar } from './components/Navbar.tsx'
 import { AuthProvider, useAuth } from './context/AuthContext.tsx'
 import { EventsPage } from './pages/EventsPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
+import { MyBookingsPage } from './pages/MyBookingsPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -41,7 +42,7 @@ export function App() {
               path="/bookings"
               element={
                 <ProtectedRoute>
-                  <section>My Bookings</section>
+                  <MyBookingsPage />
                 </ProtectedRoute>
               }
             />
