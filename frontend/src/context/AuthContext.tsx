@@ -65,8 +65,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(async () => {
-    await authApi.logout()
-    setUser(null)
+    try {
+      await authApi.logout()
+    } catch {
+      // Clear local session state even if network/logout request fails
+    } finally {
+      setUser(null)
+    }
   }, [])
 
   return (

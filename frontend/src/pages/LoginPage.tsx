@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../api/client.ts'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import { useAuth } from '../context/AuthContext.tsx'
+import { isValidEmail } from '../utils/authValidation.ts'
 
 interface LoginLocationState {
   registeredMessage?: string
@@ -25,6 +26,11 @@ export function LoginPage() {
 
     if (!email.trim() || !password) {
       setError('Email and password are required')
+      return
+    }
+
+    if (!isValidEmail(email.trim())) {
+      setError('Please enter a valid email address')
       return
     }
 

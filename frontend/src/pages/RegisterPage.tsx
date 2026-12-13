@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../api/client.ts'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import { useAuth } from '../context/AuthContext.tsx'
+import { isValidEmail } from '../utils/authValidation.ts'
 
 export function RegisterPage() {
   const { register } = useAuth()
@@ -23,8 +24,23 @@ export function RegisterPage() {
       return
     }
 
+    if (name.trim().length > 100) {
+      setError('Name cannot exceed 100 characters')
+      return
+    }
+
+    if (!isValidEmail(email.trim())) {
+      setError('Please enter a valid email address')
+      return
+    }
+
     if (password.length < 8) {
       setError('Password must be at least 8 characters')
+      return
+    }
+
+    if (password.length > 128) {
+      setError('Password cannot exceed 128 characters')
       return
     }
 
