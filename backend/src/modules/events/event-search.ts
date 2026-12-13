@@ -1,6 +1,18 @@
 import { z } from 'zod'
 import type { Prisma } from '../../generated/prisma/client.ts'
 
+export const EVENT_CATEGORIES = [
+  'Concert',
+  'Conference',
+  'Sports',
+  'Theatre',
+  'Music',
+  'Workshop',
+  'Other',
+] as const
+
+export const eventCategorySchema = z.string().trim().pipe(z.enum(EVENT_CATEGORIES))
+
 const eventStatusSchema = z.enum(['Available', 'Full', 'Started', 'Done'])
 
 export type EventStatus = z.infer<typeof eventStatusSchema>
@@ -9,7 +21,7 @@ export const searchEventsQuerySchema = z
   .object({
     name: z.string().trim().min(1).optional(),
     venue: z.string().trim().min(1).optional(),
-    category: z.string().trim().min(1).optional(),
+    category: eventCategorySchema.optional(),
     startDate: z.coerce.date().optional(),
     endDate: z.coerce.date().optional(),
     minPrice: z.coerce.number().int().min(0).optional(),

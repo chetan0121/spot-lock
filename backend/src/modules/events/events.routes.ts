@@ -5,7 +5,11 @@ import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 import { requireRole } from '../../middlewares/role.middleware.ts'
 import { isRecordNotFoundError, isUniqueConstraintError } from '../../utils/prisma-errors.ts'
 import { bookEventTickets } from '../bookings/bookings.service.ts'
-import { buildEventSearchWhere, searchEventsQuerySchema } from './event-search.ts'
+import {
+  buildEventSearchWhere,
+  eventCategorySchema,
+  searchEventsQuerySchema,
+} from './event-search.ts'
 
 const eventIdSchema = z.uuid()
 
@@ -18,7 +22,7 @@ const eventBaseFields = {
   eventCode: z.string().trim().min(1).max(64),
   name: z.string().trim().min(1).max(150),
   venue: z.string().trim().min(1).max(150),
-  category: z.string().trim().min(1).max(80),
+  category: eventCategorySchema,
   dateTime: z.coerce.date(),
   endsAt: z.coerce.date(),
   ticketPrice: z.number().int().min(0),
