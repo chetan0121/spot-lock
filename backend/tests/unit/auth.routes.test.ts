@@ -1,6 +1,7 @@
 import argon2 from 'argon2'
+import cookieParser from 'cookie-parser'
 import express, { type ErrorRequestHandler } from 'express'
-import { verify } from 'jsonwebtoken'
+import jwt, { verify } from 'jsonwebtoken'
 import { describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
 import type { PrismaClient } from '../../src/generated/prisma/client.ts'
@@ -20,6 +21,7 @@ function createTestApp(
   const forwardedErrors: unknown[] = []
 
   app.use(express.json())
+  app.use(cookieParser())
   app.use('/api/auth', createAuthRouter({ prisma, jwtSecret: testJwtSecret, isProduction }))
   const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     forwardedErrors.push(error)
@@ -259,5 +261,26 @@ describe('logout route', () => {
     expect(setCookieHeader).toContain('HttpOnly')
     expect(setCookieHeader).toContain('Path=/')
     expect(setCookieHeader).toContain('SameSite=Lax')
+  })
+})
+
+describe('current user route', () => {
+  it('returns only the authenticated user name for a valid session', async () => {
+    const user = {
+      id: 'user-123',
+      name: 'Test User',
+      email: 'user@example.com',
+      role: 'user',
+    }
+    const findUser = vi.fn().mockResolvedValue(user)
+    const { app } = createTestApp(vi.fn(), findUser)
+    const token = jwt.sign({ sub: user.id }, testJwtSecret, { expiresIn: '24h' })
+
+    const response = await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', `access_token=${token}`)
+      .expect(200)
+
+    expect(response.body).toEqual({ user: { name: 'Test User' } })
   })
 })
