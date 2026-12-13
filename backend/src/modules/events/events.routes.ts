@@ -88,5 +88,9 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
   })
 
+  router.put('/:id', authenticate, requireRole('admin'), (_req, res) => {
+    res.status(200).end()
+  })
+
   return router
 }
