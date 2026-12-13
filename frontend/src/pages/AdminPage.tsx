@@ -1,18 +1,28 @@
 import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi, type CreateEventPayload, type UpdateEventPayload } from '../api/events.ts'
+import { AddSeatsModal } from '../components/AddSeatsModal.tsx'
 import { AdminEventForm } from '../components/AdminEventForm.tsx'
+import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal.tsx'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
-import { MAX_POSSIBLE_TOTAL_SEATS, type EventItem } from '../types/index.ts'
+import type { EventItem, EventStatus } from '../types/index.ts'
 import { deriveEventStatus } from '../utils/eventStatus.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
+
+const statusBadgeClasses: Record<EventStatus, string> = {
+  Available: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Full: 'bg-amber-50 text-amber-700 border-amber-200',
+  Started: 'bg-sky-50 text-sky-700 border-sky-200',
+  Ended: 'bg-slate-100 text-slate-600 border-slate-200',
+}
 
 export function AdminPage() {
   const [events, setEvents] = useState<EventItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null)
-  const [seatsToAdd, setSeatsToAdd] = useState<Record<string, string>>({})
+  const [addSeatsEvent, setAddSeatsEvent] = useState<EventItem | null>(null)
+  const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -63,41 +73,29 @@ export function AdminPage() {
     }
   }
 
-  async function handleDelete(eventId: string) {
-    setError(null)
-    try {
-      await eventsApi.deleteEvent(eventId)
-      setEvents(prev => prev.filter(item => item.id !== eventId))
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to delete event'))
-    }
+  function handleSeatsAdded(updated: EventItem) {
+    setEvents(prev => prev.map(item => (item.id === updated.id ? updated : item)))
+    setAddSeatsEvent(null)
   }
 
-  async function handleAddSeats(eventId: string) {
-    setError(null)
-    const raw = seatsToAdd[eventId] ?? ''
-    const seats = Number(raw)
-    if (!Number.isInteger(seats) || seats < 1) {
-      setError('Seats to add must be a whole number of at least 1')
-      return
+  function handleDeleted(eventId: string) {
+    setEvents(prev => prev.filter(item => item.id !== eventId))
+    if (editingEvent?.id === eventId) {
+      setEditingEvent(null)
     }
-    if (seats > MAX_POSSIBLE_TOTAL_SEATS) {
-      setError('Seats to add cannot exceed 10,000,000')
-      return
-    }
-
-    try {
-      const updated = await eventsApi.addSeats(eventId, seats)
-      setEvents(prev => prev.map(item => (item.id === eventId ? updated : item)))
-      setSeatsToAdd(prev => ({ ...prev, [eventId]: '' }))
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to add seats'))
-    }
+    setDeletingEvent(null)
   }
 
   return (
     <section className="space-y-6">
-      <h2 className="text-xl font-semibold text-slate-900">Admin Events</h2>
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-semibold text-slate-900">Admin Events</h2>
+        {!isLoading && (
+          <span className="text-sm font-medium text-slate-500">
+            {events.length} {events.length === 1 ? 'event' : 'events'}
+          </span>
+        )}
+      </div>
 
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
 
@@ -112,66 +110,105 @@ export function AdminPage() {
 
       {isLoading ? (
         <p className="text-sm text-slate-600">Loading events...</p>
+      ) : events.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+          No events created yet.
+        </p>
       ) : (
-        <div className="space-y-3">
-          {events.map(event => (
-            <article
-              key={event.id}
-              className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-shadow hover:shadow-md sm:flex-row sm:items-center"
-            >
-              <div>
-                <p className="text-xs font-medium text-slate-500 uppercase">
-                  {event.eventCode} · {event.category} · {deriveEventStatus(event)}
-                </p>
-                <h3 className="text-base font-semibold text-slate-900">{event.name}</h3>
-                <p className="text-sm text-slate-600">
-                  {event.venue} · {formatIstDateTime(event.dateTime)} ·{' '}
-                  {formatPaiseToInr(event.ticketPrice)} · {event.availableSeats} /{' '}
-                  {event.totalSeats} seats
-                </p>
-              </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {events.map(event => {
+            const status = deriveEventStatus(event)
+            return (
+              <article
+                key={event.id}
+                className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-shadow hover:shadow-md"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+                        {event.eventCode} · {event.category}
+                      </p>
+                      <h3 className="mt-1 text-base font-semibold text-slate-900">
+                        {event.name}
+                      </h3>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusBadgeClasses[status]}`}
+                    >
+                      {status}
+                    </span>
+                  </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="sr-only" htmlFor={`add-seats-${event.id}`}>
-                  Seats to add for {event.name}
-                </label>
-                <input
-                  id={`add-seats-${event.id}`}
-                  type="number"
-                  min="1"
-                  step="1"
-                  placeholder="Seats"
-                  value={seatsToAdd[event.id] ?? ''}
-                  onChange={e =>
-                    setSeatsToAdd(prev => ({ ...prev, [event.id]: e.target.value }))
-                  }
-                  className="w-20 rounded-md border border-slate-300 px-2 py-1.5 text-sm"
-                />
-                <button
-                  type="button"
-                  onClick={() => void handleAddSeats(event.id)}
-                  className="cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
-                >
-                  Add Seats
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditingEvent(event)}
-                  className="cursor-pointer rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDelete(event.id)}
-                  className="cursor-pointer rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50"
-                >
-                  Delete
-                </button>
-              </div>
-            </article>
-          ))}
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
+                    <div>
+                      <dt className="text-xs font-medium text-slate-500">Venue</dt>
+                      <dd className="text-slate-900">{event.venue}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-slate-500">Ticket Price</dt>
+                      <dd className="font-medium text-slate-900 tabular-nums">
+                        {formatPaiseToInr(event.ticketPrice)}
+                      </dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-xs font-medium text-slate-500">Schedule (IST)</dt>
+                      <dd className="text-slate-900">
+                        {formatIstDateTime(event.dateTime)} – {formatIstDateTime(event.endsAt)}
+                      </dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-xs font-medium text-slate-500">Capacity</dt>
+                      <dd className="font-medium text-slate-900 tabular-nums">
+                        {event.availableSeats} / {event.totalSeats} seats
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setAddSeatsEvent(event)}
+                    className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                  >
+                    Add Seats
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingEvent(event)}
+                    className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeletingEvent(event)}
+                    className="cursor-pointer rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
+            )
+          })}
         </div>
+      )}
+
+      {addSeatsEvent && (
+        <AddSeatsModal
+          event={addSeatsEvent}
+          onClose={() => setAddSeatsEvent(null)}
+          onSeatsAdded={handleSeatsAdded}
+        />
+      )}
+
+      {deletingEvent && (
+        <ConfirmDeleteModal
+          event={deletingEvent}
+          onClose={() => setDeletingEvent(null)}
+          onDeleted={handleDeleted}
+        />
       )}
     </section>
   )

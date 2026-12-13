@@ -68,8 +68,10 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
       return
     }
 
-    const minPaise = minPriceRupees !== '' ? Math.round(Number(minPriceRupees) * 100) : undefined
-    const maxPaise = maxPriceRupees !== '' ? Math.round(Number(maxPriceRupees) * 100) : undefined
+    const minPaise =
+      minPriceRupees !== '' ? Math.round(Number(minPriceRupees) * 100) : undefined
+    const maxPaise =
+      maxPriceRupees !== '' ? Math.round(Number(maxPriceRupees) * 100) : undefined
     if (
       (minPaise !== undefined &&
         (!Number.isInteger(minPaise) ||
