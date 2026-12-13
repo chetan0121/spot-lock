@@ -6,6 +6,9 @@ interface BookingResponse {
 }
 
 export const bookingsApi = {
+  async listMine(): Promise<BookingItem[]> {
+    return []
+  },
   async bookEvent(eventId: string, tickets: number): Promise<BookingItem> {
     const response = await apiClient.post<BookingResponse>(`/events/${eventId}/book`, {
       tickets,
