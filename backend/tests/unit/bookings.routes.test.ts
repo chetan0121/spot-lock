@@ -85,3 +85,24 @@ describe('GET /api/bookings/me', () => {
     })
   })
 })
+
+describe('POST /api/bookings/:id/cancel', () => {
+  it('rejects malformed booking ids with 400 before transaction', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const transaction = vi.fn()
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/bookings/not-a-uuid/cancel')
+      .set('Cookie', `access_token=${token}`)
+      .expect(400, { error: 'Invalid booking id' })
+
+    expect(transaction).not.toHaveBeenCalled()
+  })
+})
