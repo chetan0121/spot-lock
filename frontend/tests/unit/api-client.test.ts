@@ -23,7 +23,9 @@ describe('getApiErrorMessage', () => {
   })
 
   it('returns fallback message for non-API or unknown errors', () => {
-    expect(getApiErrorMessage(new Error('Network down'), 'Request failed')).toBe('Request failed')
+    expect(getApiErrorMessage(new Error('Network down'), 'Request failed')).toBe(
+      'Request failed'
+    )
     expect(getApiErrorMessage('unexpected')).toBe('Something went wrong')
   })
 })
