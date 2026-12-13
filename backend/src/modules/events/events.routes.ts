@@ -119,6 +119,10 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
         res.status(404).json({ error: 'Event not found' })
         return
       }
+      if (isUniqueConstraintError(error)) {
+        res.status(409).json({ error: 'An event with this code already exists' })
+        return
+      }
 
       next(error)
     }
