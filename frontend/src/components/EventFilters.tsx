@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { EventSearchFilters } from '../api/events.ts'
-import { EVENT_CATEGORIES, type EventStatus } from '../types/index.ts'
+import { ErrorAlert } from './ErrorAlert.tsx'
+import {
+  EVENT_CATEGORIES,
+  MAX_TICKET_PRICE_PAISE_PER_BOOKING,
+  type EventStatus,
+} from '../types/index.ts'
 
 export interface EventFiltersProps {
   onSearch: (filters: EventSearchFilters) => void
@@ -21,6 +26,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
   const [minPriceRupees, setMinPriceRupees] = useState('')
   const [maxPriceRupees, setMaxPriceRupees] = useState('')
   const [statuses, setStatuses] = useState<EventStatus[]>([...ALL_STATUSES])
+  const [validationError, setValidationError] = useState<string | null>(null)
   const statusMenuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -43,7 +49,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
     statuses.length === ALL_STATUSES.length
       ? `Status: All (${ALL_STATUSES.length})`
       : statuses.length === 0
-        ? 'Status: None'
+        ? 'Status: Any'
         : `Status: ${statuses.join(', ')}`
 
   function toggleStatus(status: EventStatus) {
@@ -55,6 +61,32 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setStatusOpen(false)
+    setValidationError(null)
+
+    if (startDate && endDate && startDate > endDate) {
+      setValidationError('From date cannot be after to date')
+      return
+    }
+
+    const minPaise = minPriceRupees !== '' ? Math.round(Number(minPriceRupees) * 100) : undefined
+    const maxPaise = maxPriceRupees !== '' ? Math.round(Number(maxPriceRupees) * 100) : undefined
+    if (
+      (minPaise !== undefined &&
+        (!Number.isInteger(minPaise) ||
+          minPaise < 0 ||
+          minPaise > MAX_TICKET_PRICE_PAISE_PER_BOOKING)) ||
+      (maxPaise !== undefined &&
+        (!Number.isInteger(maxPaise) ||
+          maxPaise < 0 ||
+          maxPaise > MAX_TICKET_PRICE_PAISE_PER_BOOKING))
+    ) {
+      setValidationError('Price filter must be between ₹0 and ₹1,00,000.00')
+      return
+    }
+    if (minPaise !== undefined && maxPaise !== undefined && minPaise > maxPaise) {
+      setValidationError('Min price cannot exceed max price')
+      return
+    }
 
     const filters: EventSearchFilters = {}
     if (name.trim()) filters.name = name.trim()
@@ -62,8 +94,8 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
     if (category) filters.category = category
     if (startDate) filters.startDate = `${startDate}T00:00:00+05:30`
     if (endDate) filters.endDate = `${endDate}T23:59:59.999+05:30`
-    if (minPriceRupees !== '') filters.minPrice = Math.round(Number(minPriceRupees) * 100)
-    if (maxPriceRupees !== '') filters.maxPrice = Math.round(Number(maxPriceRupees) * 100)
+    if (minPaise !== undefined) filters.minPrice = minPaise
+    if (maxPaise !== undefined) filters.maxPrice = maxPaise
     if (hasCustomStatus) filters.status = statuses
 
     onSearch(filters)
@@ -79,6 +111,7 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
     setMaxPriceRupees('')
     setStatuses([...ALL_STATUSES])
     setStatusOpen(false)
+    setValidationError(null)
     onReset()
   }
 
@@ -88,6 +121,9 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
       onSubmit={handleSubmit}
       className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
     >
+      {validationError && (
+        <ErrorAlert message={validationError} onDismiss={() => setValidationError(null)} />
+      )}
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-52 flex-1">
           <label htmlFor="filter-name" className="block text-xs font-medium text-slate-700">
