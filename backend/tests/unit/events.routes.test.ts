@@ -527,3 +527,25 @@ describe('DELETE /api/events/:id', () => {
     expect(forwardedErrors).toHaveLength(0)
   })
 })
+
+describe('POST /api/events/:id/add-seats', () => {
+  it('rejects non-positive seat counts with 400 before persistence', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const updateEvent = vi.fn()
+    const { app } = createTestApp({ findUser, updateEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/events/11111111-1111-4111-8111-111111111111/add-seats')
+      .set('Cookie', `access_token=${token}`)
+      .send({ seats: 0 })
+      .expect(400, { error: 'Invalid seat count' })
+
+    expect(updateEvent).not.toHaveBeenCalled()
+  })
+})
