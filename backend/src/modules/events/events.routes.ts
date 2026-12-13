@@ -3,13 +3,16 @@ import { z } from 'zod'
 import type { PrismaClient } from '../../generated/prisma/client.ts'
 import { createAuthMiddleware } from '../../middlewares/auth.middleware.ts'
 import { requireRole } from '../../middlewares/role.middleware.ts'
-import { isRecordNotFoundError, isUniqueConstraintError } from '../../utils/prisma-errors.ts'
 import { bookEventTickets } from '../bookings/bookings.service.ts'
+import { eventCategorySchema, searchEventsQuerySchema } from './event-search.ts'
 import {
-  buildEventSearchWhere,
-  eventCategorySchema,
-  searchEventsQuerySchema,
-} from './event-search.ts'
+  addEventSeats,
+  createEvent,
+  deleteEvent,
+  listUpcomingEvents,
+  searchEvents,
+  updateEvent,
+} from './events.service.ts'
 
 const eventIdSchema = z.uuid()
 
@@ -28,20 +31,20 @@ const eventBaseFields = {
   ticketPrice: z.number().int().min(0),
 }
 
+function hasValidEndTime(data: { dateTime: Date; endsAt: Date }): boolean {
+  return data.endsAt > data.dateTime
+}
+
+const endTimeRule = [hasValidEndTime, { message: 'endsAt must be after dateTime' }] as const
+
 const createEventSchema = z
   .object({
     ...eventBaseFields,
     totalSeats: z.number().int().min(1),
   })
-  .refine(data => data.endsAt > data.dateTime, {
-    message: 'endsAt must be after dateTime',
-  })
+  .refine(...endTimeRule)
 
-const updateEventSchema = z
-  .object(eventBaseFields)
-  .refine(data => data.endsAt > data.dateTime, {
-    message: 'endsAt must be after dateTime',
-  })
+const updateEventSchema = z.object(eventBaseFields).refine(...endTimeRule)
 
 const addSeatsSchema = z.object({
   seats: z.number().int().min(1),
@@ -62,10 +65,7 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
 
   router.get('/', authenticate, async (_req, res, next) => {
     try {
-      const events = await prisma.event.findMany({
-        where: { dateTime: { gt: new Date() } },
-        orderBy: { dateTime: 'asc' },
-      })
+      const events = await listUpcomingEvents(prisma)
       res.status(200).json({ events })
     } catch (error) {
       next(error)
@@ -80,10 +80,7 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
 
     try {
-      const events = await prisma.event.findMany({
-        where: buildEventSearchWhere(parsedQuery.data),
-        orderBy: { dateTime: 'asc' },
-      })
+      const events = await searchEvents(prisma, parsedQuery.data)
       res.status(200).json({ events })
     } catch (error) {
       next(error)
@@ -97,23 +94,14 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
       return
     }
 
-    const { totalSeats, ...eventFields } = parsedBody.data
-
     try {
-      const event = await prisma.event.create({
-        data: {
-          ...eventFields,
-          totalSeats,
-          availableSeats: totalSeats,
-        },
-      })
-      res.status(201).json({ event })
-    } catch (error) {
-      if (isUniqueConstraintError(error)) {
-        res.status(409).json({ error: 'An event with this code already exists' })
+      const result = await createEvent(prisma, parsedBody.data)
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error })
         return
       }
-
+      res.status(result.status).json({ event: result.event })
+    } catch (error) {
       next(error)
     }
   })
@@ -127,21 +115,13 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
 
     try {
-      const event = await prisma.event.update({
-        where: { id: eventId },
-        data: parsedBody.data,
-      })
-      res.status(200).json({ event })
+      const result = await updateEvent(prisma, eventId, parsedBody.data)
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error })
+        return
+      }
+      res.status(result.status).json({ event: result.event })
     } catch (error) {
-      if (isRecordNotFoundError(error)) {
-        res.status(404).json({ error: 'Event not found' })
-        return
-      }
-      if (isUniqueConstraintError(error)) {
-        res.status(409).json({ error: 'An event with this code already exists' })
-        return
-      }
-
       next(error)
     }
   })
@@ -154,20 +134,13 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
 
     try {
-      const existingBookings = await prisma.booking.count({ where: { eventId } })
-      if (existingBookings > 0) {
-        res.status(409).json({ error: 'Cannot delete an event with existing bookings' })
+      const result = await deleteEvent(prisma, eventId)
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error })
         return
       }
-
-      await prisma.event.delete({ where: { id: eventId } })
-      res.status(200).json({ message: 'Event deleted' })
+      res.status(result.status).json({ message: result.message })
     } catch (error) {
-      if (isRecordNotFoundError(error)) {
-        res.status(404).json({ error: 'Event not found' })
-        return
-      }
-
       next(error)
     }
   })
@@ -181,28 +154,26 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
 
     try {
-      const event = await prisma.event.update({
-        where: { id: eventId },
-        data: {
-          totalSeats: { increment: parsedBody.data.seats },
-          availableSeats: { increment: parsedBody.data.seats },
-        },
-      })
-      res.status(200).json({ event })
-    } catch (error) {
-      if (isRecordNotFoundError(error)) {
-        res.status(404).json({ error: 'Event not found' })
+      const result = await addEventSeats(prisma, eventId, parsedBody.data.seats)
+      if (!result.ok) {
+        res.status(result.status).json({ error: result.error })
         return
       }
-
+      res.status(result.status).json({ event: result.event })
+    } catch (error) {
       next(error)
     }
   })
 
   router.post('/:id/book', authenticate, async (req, res, next) => {
+    if (!req.user) {
+      res.status(401).json({ error: 'Authentication required' })
+      return
+    }
+
     const eventId = parseEventId(req.params.id)
     const parsedBody = bookEventSchema.safeParse(req.body)
-    if (!eventId || !parsedBody.success || !req.user) {
+    if (!eventId || !parsedBody.success) {
       res.status(400).json({ error: 'Invalid booking details' })
       return
     }
