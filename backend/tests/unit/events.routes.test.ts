@@ -659,4 +659,25 @@ describe('POST /api/events/:id/book', () => {
 
     expect(transaction).not.toHaveBeenCalled()
   })
+
+  it('returns 404 when booking a non-existent event', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const tx = {
+      event: { findUnique: vi.fn().mockResolvedValue(null) },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post('/api/events/11111111-1111-4111-8111-111111111111/book')
+      .set('Cookie', `access_token=${token}`)
+      .send({ tickets: 2 })
+      .expect(404, { error: 'Event not found' })
+  })
 })
