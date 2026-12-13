@@ -758,4 +758,55 @@ describe('POST /api/events/:id/book', () => {
     })
     expect(createBooking).not.toHaveBeenCalled()
   })
+
+  it('creates a confirmed booking with booking-time totalPrice snapshot and returns 201', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const eventId = '11111111-1111-4111-8111-111111111111'
+    const booking = {
+      id: 'booking-1',
+      userId: 'user-1',
+      eventId,
+      tickets: 3,
+      totalPrice: 75000,
+      status: 'confirmed',
+    }
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 })
+    const createBooking = vi.fn().mockResolvedValue(booking)
+    const tx = {
+      event: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: eventId,
+          dateTime: new Date(Date.now() + 3_600_000),
+          ticketPrice: 25000,
+          availableSeats: 10,
+        }),
+        updateMany,
+      },
+      booking: { create: createBooking },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set('Cookie', `access_token=${token}`)
+      .send({ tickets: 3 })
+      .expect(201, { booking })
+
+    expect(createBooking).toHaveBeenCalledWith({
+      data: {
+        userId: 'user-1',
+        eventId,
+        tickets: 3,
+        totalPrice: 75000,
+        status: 'confirmed',
+      },
+    })
+  })
 })
