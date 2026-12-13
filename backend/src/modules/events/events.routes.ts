@@ -36,20 +36,23 @@ const eventBaseFields = {
   ticketPrice: z.number().int().min(0).max(MAX_TICKET_PRICE_PAISE_PER_BOOKING),
 }
 
-function hasValidEndTime(data: { dateTime: Date; endsAt: Date }): boolean {
-  return data.endsAt > data.dateTime
+function hasValidEventSchedule(data: { dateTime: Date; endsAt: Date }): boolean {
+  return data.dateTime > new Date() && data.endsAt > data.dateTime
 }
 
-const endTimeRule = [hasValidEndTime, { message: 'endsAt must be after dateTime' }] as const
+const eventScheduleRule = [
+  hasValidEventSchedule,
+  { message: 'dateTime must be in the future and endsAt must be after dateTime' },
+] as const
 
 const createEventSchema = z
   .object({
     ...eventBaseFields,
     totalSeats: z.number().int().min(1).max(MAX_POSSIBLE_TOTAL_SEATS),
   })
-  .refine(...endTimeRule)
+  .refine(...eventScheduleRule)
 
-const updateEventSchema = z.object(eventBaseFields).refine(...endTimeRule)
+const updateEventSchema = z.object(eventBaseFields).refine(...eventScheduleRule)
 
 const addSeatsSchema = z.object({
   seats: z.number().int().min(1).max(MAX_POSSIBLE_TOTAL_SEATS),
