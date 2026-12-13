@@ -715,4 +715,47 @@ describe('POST /api/events/:id/book', () => {
     expect(updateMany).not.toHaveBeenCalled()
     expect(createBooking).not.toHaveBeenCalled()
   })
+
+  it('rejects booking with 409 Conflict when conditional seat update affects 0 rows', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const eventId = '11111111-1111-4111-8111-111111111111'
+    const updateMany = vi.fn().mockResolvedValue({ count: 0 })
+    const createBooking = vi.fn()
+    const tx = {
+      event: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: eventId,
+          dateTime: new Date(Date.now() + 3_600_000),
+          ticketPrice: 50000,
+          availableSeats: 2,
+        }),
+        updateMany,
+      },
+      booking: { create: createBooking },
+    }
+    const transaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    const { app } = createTestApp({ findUser, transaction })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set('Cookie', `access_token=${token}`)
+      .send({ tickets: 5 })
+      .expect(409, { error: 'Not enough seats available' })
+
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        id: eventId,
+        dateTime: { gt: expect.any(Date) },
+        availableSeats: { gte: 5 },
+      },
+      data: { availableSeats: { decrement: 5 } },
+    })
+    expect(createBooking).not.toHaveBeenCalled()
+  })
 })
