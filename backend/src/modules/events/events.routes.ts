@@ -100,7 +100,7 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
     }
   })
 
-  router.put('/:id', authenticate, requireRole('admin'), (req, res) => {
+  router.put('/:id', authenticate, requireRole('admin'), async (req, res, next) => {
     const parsedId = eventIdSchema.safeParse(req.params.id)
     const parsedBody = updateEventSchema.safeParse(req.body)
     if (!parsedId.success || !parsedBody.success) {
@@ -108,7 +108,15 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
       return
     }
 
-    res.status(200).end()
+    try {
+      const event = await prisma.event.update({
+        where: { id: parsedId.data },
+        data: parsedBody.data,
+      })
+      res.status(200).json({ event })
+    } catch (error) {
+      next(error)
+    }
   })
 
   return router
