@@ -344,4 +344,32 @@ describe('PUT /api/events/:id', () => {
 
     expect(updateEvent).not.toHaveBeenCalled()
   })
+
+  it('rejects invalid event id or body with 400 before persistence', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'admin-1',
+      name: 'Admin User',
+      email: 'admin@example.com',
+      role: 'admin',
+    })
+    const updateEvent = vi.fn()
+    const { app } = createTestApp({ findUser, updateEvent })
+    const token = jwt.sign({ sub: 'admin-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .put('/api/events/not-a-uuid')
+      .set('Cookie', `access_token=${token}`)
+      .send({
+        eventCode: 'EVT-001',
+        name: 'Tech Conf',
+        venue: 'Auditorium',
+        category: 'Conference',
+        dateTime: '2026-12-20T18:00:00+05:30',
+        endsAt: '2026-12-20T20:00:00+05:30',
+        ticketPrice: 50000,
+      })
+      .expect(400, { error: 'Invalid event details' })
+
+    expect(updateEvent).not.toHaveBeenCalled()
+  })
 })
