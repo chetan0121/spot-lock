@@ -88,4 +88,25 @@ describe('application factory', () => {
       .set('Origin', 'http://localhost:5173')
       .expect(200)
   })
+
+  it('mounts injected events and bookings routers under their API paths', async () => {
+    const eventsRouter = Router()
+    eventsRouter.get('/', (_req, res) => {
+      res.sendStatus(200)
+    })
+    const bookingsRouter = Router()
+    bookingsRouter.get('/me', (_req, res) => {
+      res.sendStatus(200)
+    })
+
+    const app = createApp({
+      checkDatabase: async () => {},
+      frontendOrigin: 'http://localhost:5173',
+      eventsRouter,
+      bookingsRouter,
+    })
+
+    await request(app).get('/api/events').expect(200)
+    await request(app).get('/api/bookings/me').expect(200)
+  })
 })
