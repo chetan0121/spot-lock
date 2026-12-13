@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { apiClient, getApiErrorMessage, resolveApiBaseUrl } from '../../src/api/client.ts'
 
 describe('apiClient', () => {
-  it('uses relative /api baseURL and sends credentials', () => {
+  it('uses relative /api baseURL, sends credentials, and configures request timeout', () => {
     expect(apiClient.defaults.baseURL).toBe('/api')
     expect(apiClient.defaults.withCredentials).toBe(true)
+    expect(apiClient.defaults.timeout).toBe(15000)
   })
 
   it('resolves /api when env URL is empty and appends /api for backend origins', () => {
@@ -53,11 +54,20 @@ describe('getApiErrorMessage', () => {
     expect(getApiErrorMessage(makeStatusError(403))).toMatch(/permission/i)
     expect(getApiErrorMessage(makeStatusError(404))).toMatch(/not found/i)
     expect(getApiErrorMessage(makeStatusError(409))).toMatch(/conflict/i)
+    expect(getApiErrorMessage(makeStatusError(408))).toMatch(/timed out/i)
+    expect(getApiErrorMessage(makeStatusError(413))).toMatch(/too large/i)
+    expect(getApiErrorMessage(makeStatusError(422))).toMatch(/unprocessable|invalid/i)
     expect(getApiErrorMessage(makeStatusError(500))).toMatch(/server error/i)
+    expect(getApiErrorMessage(makeStatusError(502))).toMatch(/unavailable|try again/i)
+    expect(getApiErrorMessage(makeStatusError(503))).toMatch(/unavailable|try again/i)
+    expect(getApiErrorMessage(makeStatusError(504))).toMatch(/timed out|unavailable/i)
   })
 
-  it('returns connection message when AxiosError has no response', () => {
+  it('returns connection or timeout message when AxiosError has no response', () => {
     const networkError = new AxiosError('Network Error', 'ERR_NETWORK')
     expect(getApiErrorMessage(networkError)).toMatch(/unable to reach the server/i)
+
+    const timeoutError = new AxiosError('timeout of 15000ms exceeded', 'ECONNABORTED')
+    expect(getApiErrorMessage(timeoutError)).toMatch(/timed out/i)
   })
 })
