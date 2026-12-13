@@ -45,6 +45,15 @@ const searchEventsQuerySchema = z
     { message: 'startDate cannot be after endDate' }
   )
 
+type EventStatus = z.infer<typeof eventStatusSchema>
+
+const statusConditions: Record<EventStatus, (now: Date) => Prisma.EventWhereInput> = {
+  Available: now => ({ dateTime: { gt: now }, availableSeats: { gt: 0 } }),
+  Full: now => ({ dateTime: { gt: now }, availableSeats: 0 }),
+  Started: now => ({ dateTime: { lte: now }, endsAt: { gt: now } }),
+  Done: now => ({ endsAt: { lte: now } }),
+}
+
 export type EventsRouterDependencies = {
   prisma: PrismaClient
   jwtSecret: string
@@ -73,8 +82,10 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
       return
     }
 
-    const { name, venue, category, startDate, endDate, minPrice, maxPrice } = parsedQuery.data
+    const { name, venue, category, startDate, endDate, minPrice, maxPrice, status } =
+      parsedQuery.data
     const where: Prisma.EventWhereInput = {}
+    const now = new Date()
 
     if (name) {
       where.name = { contains: name, mode: 'insensitive' }
@@ -96,6 +107,9 @@ export function createEventsRouter({ prisma, jwtSecret }: EventsRouterDependenci
         ...(minPrice !== undefined ? { gte: minPrice } : {}),
         ...(maxPrice !== undefined ? { lte: maxPrice } : {}),
       }
+    }
+    if (status && status.length > 0) {
+      where.OR = status.map(item => statusConditions[item](now))
     }
 
     try {
