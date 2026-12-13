@@ -19,14 +19,14 @@ services:
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: ${TEST_POSTGRES_DB:-spot_lock_test}
-      POSTGRES_USER: ${POSTGRES_USER:-spot_lock}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-password}
+      POSTGRES_USER: ${TEST_POSTGRES_USER:-spot_lock}
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD:-local-dev-password}
     ports:
       - "5433:5432"
     volumes:
       - test-database-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-spot_lock} -d ${TEST_POSTGRES_DB:-spot_lock_test}"]
+      test: ["CMD-SHELL", "pg_isready -U ${TEST_POSTGRES_USER:-spot_lock} -d ${TEST_POSTGRES_DB:-spot_lock_test}"]
       interval: 5s
       timeout: 5s
       retries: 5
