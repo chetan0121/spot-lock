@@ -148,4 +148,35 @@ describe('AdminPage event management', () => {
     })
     expect(apiClient.delete).toHaveBeenCalledWith('/events/evt-1')
   })
+
+  it('validates and adds seats to an event via POST /api/events/:id/add-seats', async () => {
+    const user = userEvent.setup()
+    const existing = buildEvent()
+    const updated = buildEvent({ totalSeats: 125, availableSeats: 67 })
+
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [existing] } })
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { event: updated } })
+
+    render(<AdminPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText(/42 \/ 100 seats/i)).toBeInTheDocument()
+    })
+
+    const addSeatsInput = screen.getByLabelText(/seats to add/i)
+    await user.clear(addSeatsInput)
+    await user.type(addSeatsInput, '0')
+    await user.click(screen.getByRole('button', { name: /add seats/i }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/at least 1/i)
+    expect(apiClient.post).not.toHaveBeenCalled()
+
+    await user.clear(addSeatsInput)
+    await user.type(addSeatsInput, '25')
+    await user.click(screen.getByRole('button', { name: /add seats/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/67 \/ 125 seats/i)).toBeInTheDocument()
+    })
+    expect(apiClient.post).toHaveBeenCalledWith('/events/evt-1/add-seats', { seats: 25 })
+  })
 })
