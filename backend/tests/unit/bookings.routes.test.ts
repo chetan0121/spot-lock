@@ -1,5 +1,6 @@
 import cookieParser from 'cookie-parser'
 import express, { type ErrorRequestHandler } from 'express'
+import jwt from 'jsonwebtoken'
 import { describe, expect, it, vi } from 'vitest'
 import request from 'supertest'
 import type { PrismaClient } from '../../src/generated/prisma/client.ts'
@@ -45,5 +46,42 @@ describe('GET /api/bookings/me', () => {
     await request(app).get('/api/bookings/me').expect(401, { error: 'Authentication required' })
 
     expect(findManyBookings).not.toHaveBeenCalled()
+  })
+
+  it('returns the authenticated user bookings with event details', async () => {
+    const findUser = vi.fn().mockResolvedValue({
+      id: 'user-1',
+      name: 'Normal User',
+      email: 'user@example.com',
+      role: 'user',
+    })
+    const bookings = [{ id: 'booking-1', tickets: 2, totalPrice: 50000, status: 'confirmed' }]
+    const findManyBookings = vi.fn().mockResolvedValue(bookings)
+    const { app } = createTestApp({ findUser, findManyBookings })
+    const token = jwt.sign({ sub: 'user-1' }, testJwtSecret, { expiresIn: '24h' })
+
+    await request(app)
+      .get('/api/bookings/me')
+      .set('Cookie', `access_token=${token}`)
+      .expect(200, { bookings })
+
+    expect(findManyBookings).toHaveBeenCalledWith({
+      where: { userId: 'user-1' },
+      include: {
+        event: {
+          select: {
+            id: true,
+            eventCode: true,
+            name: true,
+            venue: true,
+            category: true,
+            dateTime: true,
+            endsAt: true,
+            ticketPrice: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    })
   })
 })
