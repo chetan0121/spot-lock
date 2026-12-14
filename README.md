@@ -16,6 +16,7 @@ For detailed product rules and technical design, see [docs/requirements.md](docs
 - [Database Schema Design](#database-schema-design)
 - [API Overview](#api-overview)
 - [Local Setup and Running](#local-setup-and-running)
+- [Test Report](#test-report)
 - [Screenshots](#screenshots)
 - [My AI Usage](#my-ai-usage)
 
@@ -40,6 +41,7 @@ For detailed product rules and technical design, see [docs/requirements.md](docs
 ### Admin Capabilities
 - **Event Management:** Create, update (without altering seat capacity), and delete events (rejected with `409 Conflict` if any bookings exist, including under concurrent booking races).
 - **Capacity Management:** Atomically add seats to an event via `POST /api/events/:id/add-seats` up to the `10,000,000` total-seat cap.
+- **Demo Data & Reset Controls:** Reset all events and bookings (`POST /api/admin/events/reset`) and seed a realistic Indian/IST demo dataset (`POST /api/admin/events/demo`) covering all 4 derived statuses (`Available`, `Full`, `Started`, `Ended`) and all 7 categories.
 - **Role Protection:** All admin routes and UI views are guarded by server-side authentication and PostgreSQL-backed role authorization.
 
 ### Domain Conventions and Bounds
@@ -80,6 +82,7 @@ spot-lock/
 │   │   ├── config/                # Startup env validation (DATABASE_URL, JWT_SECRET, CORS)
 │   │   ├── middlewares/           # JWT auth, DB-backed role guard, and safe error handler
 │   │   ├── modules/
+│   │   │   ├── admin/             # Admin reset-events, India/IST demo-events generator & routes
 │   │   │   ├── auth/              # Registration, login, logout, /me (routes + service)
 │   │   │   ├── events/            # Event CRUD, search filters, seat limits, add-seats
 │   │   │   └── bookings/          # Atomic booking & cancellation transactions
@@ -94,7 +97,7 @@ spot-lock/
 ├── frontend/                      # React 19 SPA with Tailwind CSS v4
 │   ├── src/
 │   │   ├── api/                   # Credentialed Axios client (VITE_API_BASE_URL) & API modules
-│   │   ├── components/            # Navbar, EventCard, EventFilters, BookingModal, AdminEventForm, ErrorAlert
+│   │   ├── components/            # Navbar, EventCard, EventFilters, BookingModal, AdminEventForm, ConfirmResetModal, ErrorAlert
 │   │   ├── context/               # AuthContext session & role state
 │   │   ├── pages/                 # LoginPage, RegisterPage, EventsPage, MyBookingsPage, AdminPage
 │   │   ├── types/                 # Shared TypeScript interfaces, categories, and limit constants
@@ -104,7 +107,7 @@ spot-lock/
 │   ├── .env.example               # Optional VITE_API_BASE_URL configuration
 │   └── vercel.json                # SPA rewrite rule for Vercel deployments
 ├── .github/workflows/             # Separate backend and frontend CI pipelines
-├── docs/                          # Product requirements, architecture, and screenshots
+├── docs/                          # Product requirements, architecture, and screenshots (desktop/ & mobile/)
 ├── prompts/                       # Complete, unedited AI session exports
 └── AGENTS.md                      # Strict TDD and engineering conventions
 ```
@@ -185,6 +188,8 @@ erDiagram
 | `POST` | `/api/events/:id/book` | Authenticated | Atomically book tickets (`{ "tickets": number }`) |
 | `GET` | `/api/bookings/me` | Authenticated | List current user's bookings |
 | `POST` | `/api/bookings/:id/cancel` | Authenticated | Cancel an owned booking before event start |
+| `POST` | `/api/admin/events/reset` | Admin | Atomically delete all bookings and events |
+| `POST` | `/api/admin/events/demo` | Admin | Seed India/IST demo events covering all statuses |
 
 ---
 
@@ -250,9 +255,68 @@ npm run test:coverage
 
 ---
 
+## Test Report
+
+All test suites, type checks, and linters pass with coverage exceeding the 85% target across all four metrics:
+
+| Suite | Command | Files | Tests | Statements | Branches | Functions | Lines |
+|---|---|---|---|---|---|---|---|
+| **Backend Unit** | `npm run test:coverage` | 15 passed | 89 passed | 93.38% | 91.01% | 98.66% | 93.36% |
+| **Backend Integration** (PostgreSQL) | `npm run test:integration` | 3 passed | 11 passed | — | — | — | — |
+| **Frontend Unit & Component** | `npm run test:coverage` | 14 passed | 53 passed | 94.53% | 90.46% | 95.31% | 94.25% |
+
+- **Backend Integration** verifies real PostgreSQL constraints, migrations, auth/role guards, concurrent seat booking, and atomic cancellation/seat restoration against the dedicated test database (`port 5433`).
+
+---
+
 ## Screenshots
 
-Screenshots of the running application will be placed in `docs/screenshots/` and linked here once captured.
+Desktop (`1440×900`) and Mobile (`390×844`) views are organized in [`docs/screenshots/desktop/`](docs/screenshots/desktop/) and [`docs/screenshots/mobile/`](docs/screenshots/mobile/).
+
+### 1. Login
+| Laptop (`1440×900`) | Phone (`390×844`) |
+|---|---|
+| <img src="docs/screenshots/desktop/01-login-desktop.png" alt="Login Desktop" width="600" /> | <img src="docs/screenshots/mobile/01-login-mobile.png" alt="Login Mobile" width="220" /> |
+
+### 2. Register
+| Laptop (`1440×900`) | Phone (`390×844`) |
+|---|---|
+| <img src="docs/screenshots/desktop/02-register-desktop.png" alt="Register Desktop" width="600" /> | <img src="docs/screenshots/mobile/02-register-mobile.png" alt="Register Mobile" width="220" /> |
+
+### 3. Events Discovery
+| Laptop (`1440×900`) | Phone (`390×844`) |
+|---|---|
+| <img src="docs/screenshots/desktop/03-events-desktop.png" alt="Events Discovery Desktop" width="600" /> | <img src="docs/screenshots/mobile/03-events-mobile.png" alt="Events Discovery Mobile" width="220" /> |
+
+### 4. Events Search & Status Filters
+| Laptop (`1440×900`) | Phone (`390×844`) |
+|---|---|
+| <img src="docs/screenshots/desktop/04-events-search-desktop.png" alt="Events Search Desktop" width="600" /> | <img src="docs/screenshots/mobile/04-events-search-mobile.png" alt="Events Search Mobile" width="220" /> |
+
+### 5. Book Tickets Modal
+| Laptop (`1440×900`) | Phone (`390×844`) |
+|---|---|
+| <img src="docs/screenshots/desktop/05-book-modal-desktop.png" alt="Book Tickets Modal Desktop" width="600" /> | <img src="docs/screenshots/mobile/05-book-modal-mobile.png" alt="Book Tickets Modal Mobile" width="220" /> |
+
+### 6. Booking Confirmed Modal
+| Laptop (`1440×900`) | Phone (`390×844`) |
+|---|---|
+| <img src="docs/screenshots/desktop/06-booking-confirmed-desktop.png" alt="Booking Confirmed Desktop" width="600" /> | <img src="docs/screenshots/mobile/06-booking-confirmed-mobile.png" alt="Booking Confirmed Mobile" width="220" /> |
+
+### 7. My Bookings & Cancellation
+| Laptop (`1440×900`) | Phone (`390×844`) |
+|---|---|
+| <img src="docs/screenshots/desktop/07-my-bookings-desktop.png" alt="My Bookings Desktop" width="600" /> | <img src="docs/screenshots/mobile/07-my-bookings-mobile.png" alt="My Bookings Mobile" width="220" /> |
+
+### 8. Admin Events & Demo Data Controls
+| Laptop (`1440×900`) | Phone (`390×844`) |
+|---|---|
+| <img src="docs/screenshots/desktop/08-admin-events-desktop.png" alt="Admin Events Desktop" width="600" /> | <img src="docs/screenshots/mobile/08-admin-events-mobile.png" alt="Admin Events Mobile" width="220" /> |
+
+### 9. Admin Add Seats Modal
+| Laptop (`1440×900`) | Phone (`390×844`) |
+|---|---|
+| <img src="docs/screenshots/desktop/09-admin-add-seats-desktop.png" alt="Admin Add Seats Desktop" width="600" /> | <img src="docs/screenshots/mobile/09-admin-add-seats-mobile.png" alt="Admin Add Seats Mobile" width="220" /> |
 
 ---
 
