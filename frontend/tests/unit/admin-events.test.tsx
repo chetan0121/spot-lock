@@ -448,4 +448,31 @@ describe('AdminPage event management', () => {
     await user.click(screen.getByRole('button', { name: /dismiss error/i }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('toggles Create Event form visibility and shows success banner on reset', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [] } })
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
+      data: { deletedBookings: 0, deletedEvents: 2 },
+    })
+
+    render(<AdminPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/event code/i)).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /hide form/i }))
+    expect(screen.queryByLabelText(/event code/i)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /new event/i }))
+    expect(screen.getByLabelText(/event code/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^reset events$/i }))
+    await user.click(screen.getByRole('button', { name: /confirm reset/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/all events and bookings have been reset/i)).toBeInTheDocument()
+    })
+  })
 })

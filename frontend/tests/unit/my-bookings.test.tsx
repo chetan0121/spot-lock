@@ -134,6 +134,7 @@ describe('MyBookingsPage list', () => {
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /cancel booking/i })).not.toBeInTheDocument()
     })
+    expect(screen.getByText(/booking cancelled and seats restored/i)).toBeInTheDocument()
     expect(apiClient.post).toHaveBeenCalledWith('/bookings/bk-eligible/cancel')
   })
 
