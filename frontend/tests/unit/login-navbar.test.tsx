@@ -192,4 +192,38 @@ describe('Login, Navbar, and route guards', () => {
       expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument()
     })
   })
+
+  it('redirects authenticated users away from /login and prevents duplicate logout clicks', async () => {
+    const user = userEvent.setup()
+    let resolveLogout!: () => void
+    const logoutPromise = new Promise<{ data: { message: string } }>(resolve => {
+      resolveLogout = () => resolve({ data: { message: 'Logged out' } })
+    })
+
+    vi.mocked(apiClient.get)
+      .mockResolvedValueOnce({ data: { user: { name: 'Ada', role: 'user' } } })
+      .mockResolvedValueOnce({ data: { events: [] } })
+    vi.mocked(apiClient.post).mockReturnValueOnce(logoutPromise as never)
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <App />
+      </MemoryRouter>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /events/i })).toBeInTheDocument()
+    })
+
+    const logoutBtn = screen.getByRole('button', { name: /logout/i })
+    await user.click(logoutBtn)
+    expect(logoutBtn).toBeDisabled()
+    await user.click(logoutBtn)
+    expect(apiClient.post).toHaveBeenCalledTimes(1)
+
+    resolveLogout()
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument()
+    })
+  })
 })
