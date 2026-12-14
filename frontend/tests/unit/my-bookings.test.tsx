@@ -168,4 +168,24 @@ describe('MyBookingsPage list', () => {
     await user.click(screen.getByRole('button', { name: /dismiss error/i }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('closes cancel confirmation modal on Keep Booking without cancelling', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: { bookings: [buildBooking()] },
+    })
+
+    render(<MyBookingsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /cancel booking/i })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /cancel booking/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /keep booking/i }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(apiClient.post).not.toHaveBeenCalled()
+  })
 })

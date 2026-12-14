@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../src/api/client.ts'
+import { EventCard } from '../../src/components/EventCard.tsx'
 import { EventsPage } from '../../src/pages/EventsPage.tsx'
 import type { EventItem } from '../../src/types/index.ts'
 import { deriveEventStatus } from '../../src/utils/eventStatus.ts'
@@ -161,5 +162,25 @@ describe('EventsPage upcoming list', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(/unable to search events/i)
     })
     expect(screen.getByText('Search Result Event')).toBeInTheDocument()
+  })
+
+  it('updates EventCard status from Available to Started when the live clock ticks past start time', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-14T10:00:00.000Z'))
+
+    const event = buildEvent({
+      dateTime: '2026-12-14T10:00:10.000Z',
+      endsAt: '2026-12-14T12:00:00.000Z',
+    })
+
+    render(<EventCard event={event} />)
+    expect(screen.getByText('Available')).toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(30_000)
+    })
+
+    expect(screen.getByText('Started')).toBeInTheDocument()
+    vi.useRealTimers()
   })
 })
