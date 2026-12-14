@@ -106,4 +106,60 @@ describe('EventsPage upcoming list', () => {
     await user.click(screen.getByRole('button', { name: /dismiss error/i }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('shows a Refresh button on load error and retries fetching events', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get)
+      .mockRejectedValueOnce(new Error('Server unavailable'))
+      .mockResolvedValueOnce({ data: { events: [buildEvent()] } })
+
+    render(<EventsPage />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/unable to load events/i)
+    })
+
+    await user.click(screen.getByRole('button', { name: /refresh/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText('React Summit India')).toBeInTheDocument()
+    })
+  })
+
+  it('keeps existing events visible on failed search and ignores stale initial responses', async () => {
+    const user = userEvent.setup()
+    let resolveInitial!: (value: { data: { events: EventItem[] } }) => void
+    const initialPromise = new Promise<{ data: { events: EventItem[] } }>(resolve => {
+      resolveInitial = resolve
+    })
+
+    const searchEvent = buildEvent({ id: 'evt-search', name: 'Search Result Event' })
+    vi.mocked(apiClient.get)
+      .mockReturnValueOnce(initialPromise as never)
+      .mockResolvedValueOnce({ data: { events: [searchEvent] } })
+      .mockRejectedValueOnce(new Error('Search failed'))
+
+    render(<EventsPage />)
+
+    await user.type(screen.getByLabelText(/event name/i), 'Search')
+    await user.click(screen.getByRole('button', { name: /^search$/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Search Result Event')).toBeInTheDocument()
+    })
+
+    // Stale initial response resolves after search — must not overwrite search results
+    resolveInitial({ data: { events: [buildEvent({ id: 'evt-stale', name: 'Stale Event' })] } })
+    await waitFor(() => {
+      expect(screen.queryByText('Stale Event')).not.toBeInTheDocument()
+    })
+    expect(screen.getByText('Search Result Event')).toBeInTheDocument()
+
+    // Failed subsequent search keeps existing events visible
+    await user.click(screen.getByRole('button', { name: /^search$/i }))
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/unable to search events/i)
+    })
+    expect(screen.getByText('Search Result Event')).toBeInTheDocument()
+  })
 })
