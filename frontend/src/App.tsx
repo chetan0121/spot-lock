@@ -32,6 +32,20 @@ function RequireAuth({ children, requiredRole }: RequireAuthProps) {
   return <>{children}</>
 }
 
+function RedirectIfAuthenticated({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth()
+
+  if (isLoading) {
+    return <p className="text-sm text-slate-600">Loading session...</p>
+  }
+
+  if (user) {
+    return <Navigate to="/" replace />
+  }
+
+  return <>{children}</>
+}
+
 export function App() {
   return (
     <AuthProvider>
@@ -39,8 +53,22 @@ export function App() {
         <Navbar />
         <main className="mx-auto max-w-6xl px-4 py-8">
           <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
+            <Route
+              path="/login"
+              element={
+                <RedirectIfAuthenticated>
+                  <LoginPage />
+                </RedirectIfAuthenticated>
+              }
+            />
+            <Route
+              path="/register"
+              element={
+                <RedirectIfAuthenticated>
+                  <RegisterPage />
+                </RedirectIfAuthenticated>
+              }
+            />
             <Route
               path="/"
               element={

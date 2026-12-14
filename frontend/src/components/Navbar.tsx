@@ -14,11 +14,20 @@ export function Navbar() {
   const { user, isLoading, logout } = useAuth()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   async function handleLogout() {
+    if (isLoggingOut) {
+      return
+    }
     setMobileOpen(false)
-    await logout()
-    navigate('/login')
+    setIsLoggingOut(true)
+    try {
+      await logout()
+      navigate('/login')
+    } finally {
+      setIsLoggingOut(false)
+    }
   }
 
   return (
@@ -126,8 +135,9 @@ export function Navbar() {
 
               <button
                 type="button"
+                disabled={isLoggingOut}
                 onClick={() => void handleLogout()}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <svg
                   aria-hidden="true"
@@ -211,8 +221,9 @@ export function Navbar() {
             <span className="text-xs font-medium text-slate-600">{user.name}</span>
             <button
               type="button"
+              disabled={isLoggingOut}
               onClick={() => void handleLogout()}
-              className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Logout
             </button>
