@@ -15,6 +15,13 @@ const statusBadgeClasses: Record<EventStatus, string> = {
   Ended: 'bg-slate-100 text-slate-600 border-slate-200',
 }
 
+const bookButtonLabels: Record<EventStatus, string> = {
+  Available: 'Book Tickets',
+  Full: 'Sold Out',
+  Started: 'Event Started',
+  Ended: 'Event Ended',
+}
+
 export function EventCard({ event, onBookClick }: EventCardProps) {
   const now = useCurrentTime()
   const status = deriveEventStatus(event, now)
@@ -51,7 +58,13 @@ export function EventCard({ event, onBookClick }: EventCardProps) {
           </div>
           <div>
             <dt className="inline font-medium text-slate-700">Price: </dt>
-            <dd className="inline">{formatPaiseToInr(event.ticketPrice)}</dd>
+            <dd className="inline">
+              {event.ticketPrice === 0 ? (
+                <span className="font-medium text-emerald-700">Free</span>
+              ) : (
+                formatPaiseToInr(event.ticketPrice)
+              )}
+            </dd>
           </div>
           <div>
             <dt className="inline font-medium text-slate-700">Seats: </dt>
@@ -69,7 +82,7 @@ export function EventCard({ event, onBookClick }: EventCardProps) {
           onClick={() => onBookClick(event)}
           className="mt-4 w-full cursor-pointer rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
         >
-          Book Tickets
+          {bookButtonLabels[status]}
         </button>
       )}
     </article>

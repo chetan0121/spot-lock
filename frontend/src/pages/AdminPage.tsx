@@ -9,6 +9,7 @@ import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import type { EventItem, EventStatus } from '../types/index.ts'
 import { deriveEventStatus } from '../utils/eventStatus.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
+import { useCurrentTime } from '../utils/useCurrentTime.ts'
 
 const statusBadgeClasses: Record<EventStatus, string> = {
   Available: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -26,6 +27,7 @@ export function AdminPage() {
   const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null)
   const [resetModalMode, setResetModalMode] = useState<ResetModalMode | null>(null)
   const [reloadCount, setReloadCount] = useState(0)
+  const now = useCurrentTime()
 
   useEffect(() => {
     let cancelled = false
@@ -174,7 +176,7 @@ export function AdminPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {events.map(event => {
-            const status = deriveEventStatus(event)
+            const status = deriveEventStatus(event, now)
             return (
               <article
                 key={event.id}
@@ -205,7 +207,11 @@ export function AdminPage() {
                     <div>
                       <dt className="text-xs font-medium text-slate-500">Ticket Price</dt>
                       <dd className="font-medium text-slate-900 tabular-nums">
-                        {formatPaiseToInr(event.ticketPrice)}
+                        {event.ticketPrice === 0 ? (
+                          <span className="text-emerald-700">Free</span>
+                        ) : (
+                          formatPaiseToInr(event.ticketPrice)
+                        )}
                       </dd>
                     </div>
                     <div className="col-span-2">
