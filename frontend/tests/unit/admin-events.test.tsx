@@ -281,4 +281,57 @@ describe('AdminPage event management', () => {
     expect(screen.getByLabelText(/event code/i)).toHaveValue('DUP-1')
     expect(screen.getByLabelText(/event name/i)).toHaveValue('Duplicate Event')
   })
+
+  it('resets all events after confirmation via POST /api/admin/events/reset', async () => {
+    const user = userEvent.setup()
+    const existing = buildEvent({ id: 'evt-1', name: 'Old Event' })
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [existing] } })
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
+      data: { deletedBookings: 1, deletedEvents: 1 },
+    })
+
+    render(<AdminPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Old Event')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /^reset events$/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /confirm reset/i }))
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenCalledWith('/admin/events/reset')
+    })
+    await waitFor(() => {
+      expect(screen.queryByText('Old Event')).not.toBeInTheDocument()
+    })
+  })
+
+  it('resets and seeds demo events via POST /api/admin/events/reset then /demo', async () => {
+    const user = userEvent.setup()
+    const demoEvent = buildEvent({ id: 'demo-1', name: 'Midnight Sufi & Indie Live' })
+    vi.mocked(apiClient.get)
+      .mockResolvedValueOnce({ data: { events: [] } })
+      .mockResolvedValueOnce({ data: { events: [demoEvent] } })
+    vi.mocked(apiClient.post)
+      .mockResolvedValueOnce({ data: { deletedBookings: 0, deletedEvents: 0 } })
+      .mockResolvedValueOnce({ data: { createdEvents: 10 } })
+
+    render(<AdminPage />)
+
+    await waitFor(() => {
+      expect(screen.getByText(/no events created yet/i)).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /reset & add demo events/i }))
+
+    await waitFor(() => {
+      expect(apiClient.post).toHaveBeenNthCalledWith(1, '/admin/events/reset')
+      expect(apiClient.post).toHaveBeenNthCalledWith(2, '/admin/events/demo')
+    })
+    await waitFor(() => {
+      expect(screen.getByText('Midnight Sufi & Indie Live')).toBeInTheDocument()
+    })
+  })
 })
