@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { bookingsApi } from '../api/bookings.ts'
 import { getApiErrorMessage } from '../api/client.ts'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import type { BookingItem } from '../types/index.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
+import { useCurrentTime } from '../utils/useCurrentTime.ts'
 
-function isCancellationEligible(booking: BookingItem, now: Date = new Date()): boolean {
+function isCancellationEligible(booking: BookingItem, now: Date): boolean {
   if (booking.status !== 'confirmed' || !booking.event) {
     return false
   }
@@ -17,34 +18,31 @@ export function MyBookingsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
+  const [confirmCancelBooking, setConfirmCancelBooking] = useState<BookingItem | null>(null)
+  const now = useCurrentTime()
 
-  useEffect(() => {
-    let cancelled = false
-
-    bookingsApi
-      .listMine()
-      .then(data => {
-        if (!cancelled) {
-          setBookings(data)
-        }
-      })
-      .catch(err => {
-        if (!cancelled) {
-          setError(getApiErrorMessage(err, 'Unable to load bookings'))
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
+  const loadBookings = useCallback(async () => {
+    setIsLoading(true)
+    setError(null)
+    try {
+      const data = await bookingsApi.listMine()
+      setBookings(data)
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to load bookings'))
+    } finally {
+      setIsLoading(false)
     }
   }, [])
 
-  async function handleCancel(bookingId: string) {
+  useEffect(() => {
+    void loadBookings()
+  }, [loadBookings])
+
+  async function handleConfirmCancel() {
+    if (!confirmCancelBooking) {
+      return
+    }
+    const bookingId = confirmCancelBooking.id
     setError(null)
     setCancellingId(bookingId)
     try {
@@ -52,8 +50,10 @@ export function MyBookingsPage() {
       setBookings(prev =>
         prev.map(item => (item.id === bookingId ? { ...item, status: updated.status } : item))
       )
+      setConfirmCancelBooking(null)
     } catch (err) {
       setError(getApiErrorMessage(err, 'Unable to cancel booking'))
+      setConfirmCancelBooking(null)
     } finally {
       setCancellingId(null)
     }
@@ -65,7 +65,20 @@ export function MyBookingsPage() {
 
       {isLoading && <p className="text-sm text-slate-600">Loading bookings...</p>}
 
-      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
+      {error && (
+        <div className="space-y-2">
+          <ErrorAlert message={error} onDismiss={() => setError(null)} />
+          <div>
+            <button
+              type="button"
+              onClick={() => void loadBookings()}
+              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+            >
+              Refresh
+            </button>
+          </div>
+        </div>
+      )}
 
       {!isLoading && !error && bookings.length === 0 && (
         <p className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
@@ -109,11 +122,11 @@ export function MyBookingsPage() {
                 </p>
               </div>
 
-              {isCancellationEligible(booking) && (
+              {isCancellationEligible(booking, now) && (
                 <button
                   type="button"
                   disabled={cancellingId === booking.id}
-                  onClick={() => void handleCancel(booking.id)}
+                  onClick={() => setConfirmCancelBooking(booking)}
                   className="cursor-pointer rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {cancellingId === booking.id ? 'Cancelling...' : 'Cancel Booking'}
@@ -121,6 +134,47 @@ export function MyBookingsPage() {
               )}
             </article>
           ))}
+        </div>
+      )}
+
+      {confirmCancelBooking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cancel-booking-modal-title"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <h3 id="cancel-booking-modal-title" className="text-lg font-semibold text-slate-900">
+              Cancel Booking
+            </h3>
+            <p className="mt-1 text-sm text-slate-600">
+              Are you sure you want to cancel your {confirmCancelBooking.tickets}{' '}
+              {confirmCancelBooking.tickets === 1 ? 'ticket' : 'tickets'} for{' '}
+              <span className="font-medium text-slate-900">
+                {confirmCancelBooking.event?.name ?? 'this event'}
+              </span>
+              ?
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={cancellingId !== null}
+                onClick={() => setConfirmCancelBooking(null)}
+                className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Keep Booking
+              </button>
+              <button
+                type="button"
+                disabled={cancellingId !== null}
+                onClick={() => void handleConfirmCancel()}
+                className="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {cancellingId !== null ? 'Cancelling...' : 'Confirm Cancel'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

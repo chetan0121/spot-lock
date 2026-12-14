@@ -1,6 +1,7 @@
 import type { EventItem, EventStatus } from '../types/index.ts'
 import { deriveEventStatus } from '../utils/eventStatus.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
+import { useCurrentTime } from '../utils/useCurrentTime.ts'
 
 export interface EventCardProps {
   event: EventItem
@@ -15,7 +16,8 @@ const statusBadgeClasses: Record<EventStatus, string> = {
 }
 
 export function EventCard({ event, onBookClick }: EventCardProps) {
-  const status = deriveEventStatus(event)
+  const now = useCurrentTime()
+  const status = deriveEventStatus(event, now)
 
   return (
     <article className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-shadow hover:shadow-md">
