@@ -263,7 +263,7 @@ All test suites, type checks, and linters pass with coverage exceeding the 85% t
 |---|---|---|---|---|---|---|---|
 | **Backend Unit** | `npm run test:coverage` | 15 passed | 89 passed | 93.38% | 91.01% | 98.66% | 93.36% |
 | **Backend Integration** (PostgreSQL) | `npm run test:integration` | 3 passed | 11 passed | — | — | — | — |
-| **Frontend Unit & Component** | `npm run test:coverage` | 14 passed | 62 passed | 95% | 90.59% | 95.34% | 94.87% |
+| **Frontend Unit & Component** | `npm run test:coverage` | 14 passed | 63 passed | 95.14% | 91.04% | 95.08% | 95.02% |
 
 - **Backend Integration** verifies real PostgreSQL constraints, migrations, auth/role guards, concurrent seat booking, and atomic cancellation/seat restoration against the dedicated test database (`port 5433`).
 
