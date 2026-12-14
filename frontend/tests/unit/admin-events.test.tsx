@@ -325,6 +325,8 @@ describe('AdminPage event management', () => {
     })
 
     await user.click(screen.getByRole('button', { name: /reset & add demo events/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /confirm/i }))
 
     await waitFor(() => {
       expect(apiClient.post).toHaveBeenNthCalledWith(1, '/admin/events/reset')
@@ -333,6 +335,62 @@ describe('AdminPage event management', () => {
     await waitFor(() => {
       expect(screen.getByText('Midnight Sufi & Indie Live')).toBeInTheDocument()
     })
+  })
+
+  it('clears stale events when reset succeeds but demo seed fails, and supports Refresh on load error', async () => {
+    const user = userEvent.setup()
+    const existing = buildEvent({ id: 'evt-old', name: 'Old Event' })
+    vi.mocked(apiClient.get)
+      .mockRejectedValueOnce(new Error('Load failed'))
+      .mockResolvedValueOnce({ data: { events: [existing] } })
+    vi.mocked(apiClient.post)
+      .mockResolvedValueOnce({ data: { deletedBookings: 0, deletedEvents: 1 } })
+      .mockRejectedValueOnce(new Error('Seed failed'))
+
+    render(<AdminPage />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/unable to load events/i)
+    })
+
+    await user.click(screen.getByRole('button', { name: /refresh/i }))
+    await waitFor(() => {
+      expect(screen.getByText('Old Event')).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /reset & add demo events/i }))
+    await user.click(screen.getByRole('button', { name: /confirm/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByText('Old Event')).not.toBeInTheDocument()
+      expect(screen.getByRole('alert')).toHaveTextContent(/unable to reset and seed demo events/i)
+    })
+  })
+
+  it('rejects INR prices with more than 2 decimal places in AdminEventForm', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [] } })
+
+    render(<AdminPage />)
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/event code/i)).toBeInTheDocument()
+    })
+
+    await user.type(screen.getByLabelText(/event code/i), 'DEC-1')
+    await user.type(screen.getByLabelText(/event name/i), 'Decimal Test')
+    await user.type(screen.getByLabelText(/venue/i), 'Hall A')
+    await user.selectOptions(screen.getByLabelText(/category/i), 'Concert')
+    await user.type(screen.getByLabelText(/start time/i), '2099-01-01T10:00')
+    await user.type(screen.getByLabelText(/end time/i), '2099-01-01T12:00')
+    await user.type(screen.getByLabelText(/price \(inr\)/i), '10.129')
+    await user.type(screen.getByLabelText(/total seats/i), '10')
+    await user.click(screen.getByRole('button', { name: /create event/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/at most 2 decimal places/i)
+    })
+    expect(apiClient.post).not.toHaveBeenCalled()
   })
 
   it('closes Reset modal on Cancel and shows error alert when reset fails', async () => {
