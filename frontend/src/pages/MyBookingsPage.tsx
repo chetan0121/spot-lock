@@ -151,7 +151,7 @@ export function MyBookingsPage() {
 
                 <p className="mt-2 text-sm font-medium text-slate-800">
                   {booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'} ·{' '}
-                  {formatPaiseToInr(booking.totalPrice)}
+                  {booking.totalPrice === 0 ? 'Free' : formatPaiseToInr(booking.totalPrice)}
                 </p>
               </div>
 

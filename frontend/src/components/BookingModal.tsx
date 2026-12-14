@@ -92,8 +92,8 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
               Book {event.name}
             </h3>
             <p className="mt-1 text-sm text-slate-600">
-              {event.availableSeats} seats available · {formatPaiseToInr(event.ticketPrice)}{' '}
-              each
+              {event.availableSeats} seats available ·{' '}
+              {event.ticketPrice === 0 ? 'Free' : `${formatPaiseToInr(event.ticketPrice)} each`}
             </p>
           </div>
           <button
@@ -167,7 +167,11 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
           <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
             <span className="text-sm font-medium text-slate-600">Total Amount</span>
             <span className="text-base font-bold text-slate-900 tabular-nums">
-              {formatPaiseToInr(previewTotal)}
+              {event.ticketPrice === 0 ? (
+                <span className="text-emerald-700">Free</span>
+              ) : (
+                formatPaiseToInr(previewTotal)
+              )}
             </span>
           </div>
 

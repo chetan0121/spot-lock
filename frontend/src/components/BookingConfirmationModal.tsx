@@ -64,7 +64,11 @@ export function BookingConfirmationModal({
           <div className="flex justify-between">
             <span>Total Paid</span>
             <span className="font-semibold text-slate-900">
-              {formatPaiseToInr(booking.totalPrice)}
+              {booking.totalPrice === 0 ? (
+                <span className="text-emerald-700">Free</span>
+              ) : (
+                formatPaiseToInr(booking.totalPrice)
+              )}
             </span>
           </div>
         </div>

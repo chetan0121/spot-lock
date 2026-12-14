@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError, AxiosHeaders } from 'axios'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -324,7 +324,7 @@ describe('Ticket booking flow', () => {
     await waitFor(() => {
       expect(screen.getByText(/booking confirmed/i)).toBeInTheDocument()
     })
-    expect(screen.getByText('Free')).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getByText('Free')).toBeInTheDocument()
     expect(screen.queryByText(/₹0\.00/)).not.toBeInTheDocument()
   })
 })
