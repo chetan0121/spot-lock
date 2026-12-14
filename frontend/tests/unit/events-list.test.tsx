@@ -77,6 +77,8 @@ describe('EventsPage upcoming list', () => {
     await waitFor(() => {
       expect(screen.getByText('React Summit India')).toBeInTheDocument()
     })
+    expect(screen.getByText(/showing upcoming events/i)).toBeInTheDocument()
+    expect(screen.getByText(/1 event/i)).toBeInTheDocument()
     expect(apiClient.get).toHaveBeenCalledWith('/events')
     expect(screen.getByText(/TECH-101/)).toBeInTheDocument()
     expect(screen.getByText(/Bengaluru Hall/)).toBeInTheDocument()
