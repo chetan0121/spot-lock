@@ -27,7 +27,8 @@ export function MyBookingsPage() {
   const closeCancelModal = useCallback(() => setConfirmCancelBooking(null), [])
   const handleCancelBackdropClick = useModalDismiss(
     closeCancelModal,
-    !confirmCancelBooking || cancellingId !== null
+    cancellingId !== null,
+    Boolean(confirmCancelBooking)
   )
 
   const [reloadCount, setReloadCount] = useState(0)
