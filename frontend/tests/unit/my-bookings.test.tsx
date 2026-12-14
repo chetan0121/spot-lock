@@ -74,13 +74,21 @@ describe('MyBookingsPage list', () => {
     })
   })
 
-  it('renders error alert when loading bookings fails', async () => {
-    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error('Network error'))
+  it('renders error alert when loading bookings fails and retries on Refresh', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get)
+      .mockRejectedValueOnce(new Error('Network error'))
+      .mockResolvedValueOnce({ data: { bookings: [buildBooking()] } })
 
     render(<MyBookingsPage />)
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(/unable to load bookings/i)
+    })
+
+    await user.click(screen.getByRole('button', { name: /refresh/i }))
+    await waitFor(() => {
+      expect(screen.getByText('React Summit India')).toBeInTheDocument()
     })
   })
 
@@ -120,6 +128,8 @@ describe('MyBookingsPage list', () => {
     expect(cancelButtons).toHaveLength(1)
 
     await user.click(cancelButtons[0]!)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /confirm cancel/i }))
 
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: /cancel booking/i })).not.toBeInTheDocument()
@@ -148,6 +158,8 @@ describe('MyBookingsPage list', () => {
     })
 
     await user.click(screen.getByRole('button', { name: /cancel booking/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /confirm cancel/i }))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Cannot cancel after event start')
