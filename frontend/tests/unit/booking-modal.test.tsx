@@ -280,10 +280,14 @@ describe('Ticket booking flow', () => {
       expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
     })
 
-    await user.click(screen.getByRole('button', { name: /book tickets/i }))
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    const bookBtn = screen.getByRole('button', { name: /book tickets/i })
+    await user.click(bookBtn)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toBeInTheDocument()
+    expect(dialog.contains(document.activeElement)).toBe(true)
 
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(bookBtn).toHaveFocus()
   })
 })
