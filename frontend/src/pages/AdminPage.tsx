@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { adminApi } from '../api/admin.ts'
 import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi, type CreateEventPayload, type UpdateEventPayload } from '../api/events.ts'
 import { AddSeatsModal } from '../components/AddSeatsModal.tsx'
 import { AdminEventForm } from '../components/AdminEventForm.tsx'
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal.tsx'
+import { ConfirmResetModal } from '../components/ConfirmResetModal.tsx'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import type { EventItem, EventStatus } from '../types/index.ts'
 import { deriveEventStatus } from '../utils/eventStatus.ts'
@@ -23,6 +25,8 @@ export function AdminPage() {
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null)
   const [addSeatsEvent, setAddSeatsEvent] = useState<EventItem | null>(null)
   const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null)
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false)
+  const [isSeedingDemo, setIsSeedingDemo] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -86,15 +90,57 @@ export function AdminPage() {
     setDeletingEvent(null)
   }
 
+  function handleResetComplete() {
+    setEvents([])
+    setEditingEvent(null)
+    setIsResetModalOpen(false)
+  }
+
+  async function handleResetAndSeedDemo() {
+    setError(null)
+    setIsSeedingDemo(true)
+    try {
+      await adminApi.resetEvents()
+      await adminApi.seedDemoEvents()
+      const refreshed = await eventsApi.searchEvents({})
+      setEvents(refreshed)
+      setEditingEvent(null)
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to reset and seed demo events'))
+    } finally {
+      setIsSeedingDemo(false)
+    }
+  }
+
   return (
     <section className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-slate-900">Admin Events</h2>
-        {!isLoading && (
-          <span className="text-sm font-medium text-slate-500">
-            {events.length} {events.length === 1 ? 'event' : 'events'}
-          </span>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h2 className="text-xl font-semibold text-slate-900">Admin Events</h2>
+          {!isLoading && (
+            <span className="text-sm font-medium text-slate-500">
+              {events.length} {events.length === 1 ? 'event' : 'events'}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleResetAndSeedDemo}
+            disabled={isSeedingDemo}
+            className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isSeedingDemo ? 'Seeding Demo...' : 'Reset & Add Demo Events'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsResetModalOpen(true)}
+            disabled={isSeedingDemo}
+            className="cursor-pointer rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Reset Events
+          </button>
+        </div>
       </div>
 
       {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
@@ -209,6 +255,13 @@ export function AdminPage() {
           event={deletingEvent}
           onClose={() => setDeletingEvent(null)}
           onDeleted={handleDeleted}
+        />
+      )}
+
+      {isResetModalOpen && (
+        <ConfirmResetModal
+          onClose={() => setIsResetModalOpen(false)}
+          onResetComplete={handleResetComplete}
         />
       )}
     </section>
