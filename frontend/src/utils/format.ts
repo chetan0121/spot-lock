@@ -30,6 +30,14 @@ export function formatPaiseToInr(paise: number): string {
   return inrFormatter.format(paise / 100)
 }
 
+export function parseRupeesToPaise(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
+    return null
+  }
+  return Math.round(Number(trimmed) * 100)
+}
+
 export function formatIstDateTime(isoString: string, includeTimeZone = true): string {
   const formatter = includeTimeZone ? istDateTimeFormatter : istDateTimeShortFormatter
   return formatter.format(new Date(isoString))

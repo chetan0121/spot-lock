@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
-import { adminApi } from '../api/admin.ts'
+import { useCallback, useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi, type CreateEventPayload, type UpdateEventPayload } from '../api/events.ts'
 import { AddSeatsModal } from '../components/AddSeatsModal.tsx'
 import { AdminEventForm } from '../components/AdminEventForm.tsx'
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal.tsx'
-import { ConfirmResetModal } from '../components/ConfirmResetModal.tsx'
+import { ConfirmResetModal, type ResetModalMode } from '../components/ConfirmResetModal.tsx'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import type { EventItem, EventStatus } from '../types/index.ts'
 import { deriveEventStatus } from '../utils/eventStatus.ts'
@@ -25,34 +24,24 @@ export function AdminPage() {
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null)
   const [addSeatsEvent, setAddSeatsEvent] = useState<EventItem | null>(null)
   const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null)
-  const [isResetModalOpen, setIsResetModalOpen] = useState(false)
-  const [isSeedingDemo, setIsSeedingDemo] = useState(false)
+  const [resetModalMode, setResetModalMode] = useState<ResetModalMode | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-
-    eventsApi
-      .searchEvents({})
-      .then(data => {
-        if (!cancelled) {
-          setEvents(data)
-        }
-      })
-      .catch(err => {
-        if (!cancelled) {
-          setError(getApiErrorMessage(err, 'Unable to load events'))
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
+  const loadEvents = useCallback(async () => {
+    setIsLoading(true)
+    setError(null)
+    try {
+      const data = await eventsApi.searchEvents({})
+      setEvents(data)
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to load events'))
+    } finally {
+      setIsLoading(false)
     }
   }, [])
+
+  useEffect(() => {
+    void loadEvents()
+  }, [loadEvents])
 
   async function handleCreate(payload: CreateEventPayload): Promise<boolean> {
     setError(null)
@@ -90,26 +79,21 @@ export function AdminPage() {
     setDeletingEvent(null)
   }
 
-  function handleResetComplete() {
+  function handleResetCleared() {
     setEvents([])
     setEditingEvent(null)
-    setIsResetModalOpen(false)
   }
 
-  async function handleResetAndSeedDemo() {
+  function handleResetComplete(nextEvents: EventItem[]) {
+    setEvents(nextEvents)
+    setEditingEvent(null)
+    setResetModalMode(null)
+  }
+
+  function handleStartEdit(event: EventItem) {
     setError(null)
-    setIsSeedingDemo(true)
-    try {
-      await adminApi.resetEvents()
-      await adminApi.seedDemoEvents()
-      const refreshed = await eventsApi.searchEvents({})
-      setEvents(refreshed)
-      setEditingEvent(null)
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to reset and seed demo events'))
-    } finally {
-      setIsSeedingDemo(false)
-    }
+    setEditingEvent(event)
+    window.scrollTo?.({ top: 0, behavior: 'smooth' })
   }
 
   return (
@@ -126,24 +110,35 @@ export function AdminPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={handleResetAndSeedDemo}
-            disabled={isSeedingDemo}
-            className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => setResetModalMode('demo')}
+            className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
           >
-            {isSeedingDemo ? 'Seeding Demo...' : 'Reset & Add Demo Events'}
+            Reset & Add Demo Events
           </button>
           <button
             type="button"
-            onClick={() => setIsResetModalOpen(true)}
-            disabled={isSeedingDemo}
-            className="cursor-pointer rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => setResetModalMode('reset')}
+            className="cursor-pointer rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50"
           >
             Reset Events
           </button>
         </div>
       </div>
 
-      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
+      {error && (
+        <div className="space-y-2">
+          <ErrorAlert message={error} onDismiss={() => setError(null)} />
+          <div>
+            <button
+              type="button"
+              onClick={() => void loadEvents()}
+              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+            >
+              Refresh
+            </button>
+          </div>
+        </div>
+      )}
 
       <AdminEventForm
         key={editingEvent?.id ?? 'new'}
@@ -223,7 +218,7 @@ export function AdminPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setEditingEvent(event)}
+                    onClick={() => handleStartEdit(event)}
                     className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
                   >
                     Edit
@@ -258,10 +253,12 @@ export function AdminPage() {
         />
       )}
 
-      {isResetModalOpen && (
+      {resetModalMode && (
         <ConfirmResetModal
-          onClose={() => setIsResetModalOpen(false)}
-          onResetComplete={handleResetComplete}
+          mode={resetModalMode}
+          onClose={() => setResetModalMode(null)}
+          onCleared={handleResetCleared}
+          onComplete={handleResetComplete}
         />
       )}
     </section>

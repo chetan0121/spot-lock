@@ -6,6 +6,7 @@ import {
   MAX_TICKET_PRICE_PAISE_PER_BOOKING,
   type EventStatus,
 } from '../types/index.ts'
+import { parseRupeesToPaise } from '../utils/format.ts'
 
 export interface EventFiltersProps {
   onSearch: (filters: EventSearchFilters) => void
@@ -68,24 +69,26 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
       return
     }
 
-    const minPaise =
-      minPriceRupees !== '' ? Math.round(Number(minPriceRupees) * 100) : undefined
-    const maxPaise =
-      maxPriceRupees !== '' ? Math.round(Number(maxPriceRupees) * 100) : undefined
+    const minTrimmed = minPriceRupees.trim()
+    const maxTrimmed = maxPriceRupees.trim()
+    const minPaise = minTrimmed !== '' ? parseRupeesToPaise(minTrimmed) : undefined
+    const maxPaise = maxTrimmed !== '' ? parseRupeesToPaise(maxTrimmed) : undefined
     if (
       (minPaise !== undefined &&
-        (!Number.isInteger(minPaise) ||
-          minPaise < 0 ||
-          minPaise > MAX_TICKET_PRICE_PAISE_PER_BOOKING)) ||
+        (minPaise === null || minPaise > MAX_TICKET_PRICE_PAISE_PER_BOOKING)) ||
       (maxPaise !== undefined &&
-        (!Number.isInteger(maxPaise) ||
-          maxPaise < 0 ||
-          maxPaise > MAX_TICKET_PRICE_PAISE_PER_BOOKING))
+        (maxPaise === null || maxPaise > MAX_TICKET_PRICE_PAISE_PER_BOOKING))
     ) {
       setValidationError('Price filter must be between ₹0 and ₹1,00,000.00')
       return
     }
-    if (minPaise !== undefined && maxPaise !== undefined && minPaise > maxPaise) {
+    if (
+      minPaise !== undefined &&
+      minPaise !== null &&
+      maxPaise !== undefined &&
+      maxPaise !== null &&
+      minPaise > maxPaise
+    ) {
       setValidationError('Min price cannot exceed max price')
       return
     }

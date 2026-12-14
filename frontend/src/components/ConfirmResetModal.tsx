@@ -1,27 +1,54 @@
 import { useState } from 'react'
 import { adminApi } from '../api/admin.ts'
 import { getApiErrorMessage } from '../api/client.ts'
+import { eventsApi } from '../api/events.ts'
+import type { EventItem } from '../types/index.ts'
 import { ErrorAlert } from './ErrorAlert.tsx'
 
+export type ResetModalMode = 'reset' | 'demo'
+
 export interface ConfirmResetModalProps {
+  mode: ResetModalMode
   onClose: () => void
-  onResetComplete: () => void
+  onCleared: () => void
+  onComplete: (events: EventItem[]) => void
 }
 
-export function ConfirmResetModal({ onClose, onResetComplete }: ConfirmResetModalProps) {
+export function ConfirmResetModal({
+  mode,
+  onClose,
+  onCleared,
+  onComplete,
+}: ConfirmResetModalProps) {
   const [error, setError] = useState<string | null>(null)
-  const [isResetting, setIsResetting] = useState(false)
+  const [isProcessing, setIsProcessing] = useState(false)
+
+  const isDemo = mode === 'demo'
 
   async function handleConfirm() {
     setError(null)
-    setIsResetting(true)
+    setIsProcessing(true)
     try {
       await adminApi.resetEvents()
-      onResetComplete()
+      onCleared()
+
+      if (!isDemo) {
+        onComplete([])
+        return
+      }
+
+      await adminApi.seedDemoEvents()
+      const refreshed = await eventsApi.searchEvents({})
+      onComplete(refreshed)
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to reset events'))
+      setError(
+        getApiErrorMessage(
+          err,
+          isDemo ? 'Unable to reset and seed demo events' : 'Unable to reset events'
+        )
+      )
     } finally {
-      setIsResetting(false)
+      setIsProcessing(false)
     }
   }
 
@@ -34,11 +61,12 @@ export function ConfirmResetModal({ onClose, onResetComplete }: ConfirmResetModa
         className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
       >
         <h3 id="reset-events-modal-title" className="text-lg font-semibold text-slate-900">
-          Reset All Events
+          {isDemo ? 'Reset & Add Demo Events' : 'Reset All Events'}
         </h3>
         <p className="mt-1 text-sm text-slate-600">
-          This will permanently delete all events and their associated bookings. Users and admin
-          accounts will remain intact.
+          {isDemo
+            ? 'This will permanently delete all existing events and bookings, then seed a fresh Indian/IST demo event set.'
+            : 'This will permanently delete all events and their associated bookings. Users and admin accounts will remain intact.'}
         </p>
 
         {error && (
@@ -51,7 +79,7 @@ export function ConfirmResetModal({ onClose, onResetComplete }: ConfirmResetModa
           <button
             type="button"
             onClick={onClose}
-            disabled={isResetting}
+            disabled={isProcessing}
             className="cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
@@ -59,10 +87,16 @@ export function ConfirmResetModal({ onClose, onResetComplete }: ConfirmResetModa
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={isResetting}
+            disabled={isProcessing}
             className="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isResetting ? 'Resetting...' : 'Confirm Reset'}
+            {isProcessing
+              ? isDemo
+                ? 'Seeding Demo...'
+                : 'Resetting...'
+              : isDemo
+                ? 'Confirm & Seed Demo'
+                : 'Confirm Reset'}
           </button>
         </div>
       </div>

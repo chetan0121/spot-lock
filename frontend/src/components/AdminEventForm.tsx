@@ -6,7 +6,7 @@ import {
   MAX_TICKET_PRICE_PAISE_PER_BOOKING,
   type EventItem,
 } from '../types/index.ts'
-import { toIstInputValue, toIstIsoString } from '../utils/format.ts'
+import { parseRupeesToPaise, toIstInputValue, toIstIsoString } from '../utils/format.ts'
 
 export interface AdminEventFormProps {
   editingEvent: EventItem | null
@@ -52,7 +52,7 @@ export function AdminEventForm({
       !category ||
       !dateTimeInput ||
       !endsAtInput ||
-      priceRupees === ''
+      priceRupees.trim() === ''
     ) {
       onValidationError('All event fields are required')
       return
@@ -69,9 +69,9 @@ export function AdminEventForm({
       return
     }
 
-    const ticketPrice = Math.round(Number(priceRupees) * 100)
-    if (!Number.isInteger(ticketPrice) || ticketPrice < 0) {
-      onValidationError('Ticket price must be a valid non-negative amount')
+    const ticketPrice = parseRupeesToPaise(priceRupees)
+    if (ticketPrice === null) {
+      onValidationError('Ticket price must be a non-negative amount with at most 2 decimal places')
       return
     }
     if (ticketPrice > MAX_TICKET_PRICE_PAISE_PER_BOOKING) {
@@ -94,7 +94,7 @@ export function AdminEventForm({
       if (editingEvent) {
         await onUpdate(editingEvent.id, basePayload)
       } else {
-        const parsedSeats = Number(totalSeats)
+        const parsedSeats = totalSeats.trim() === '' ? NaN : Number(totalSeats.trim())
         if (!Number.isInteger(parsedSeats) || parsedSeats < 1) {
           onValidationError('Total seats must be a whole number of at least 1')
           return
