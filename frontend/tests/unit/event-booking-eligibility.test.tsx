@@ -20,14 +20,14 @@ function buildEvent(overrides: Partial<EventItem> = {}): EventItem {
 }
 
 describe('EventCard booking eligibility', () => {
-  it('enables Book Tickets only for Available events and disables for Full, Started, and Ended', () => {
+  it('enables Book Tickets only for Available events and shows clear disabled labels for Full, Started, and Ended', () => {
     const onBookClick = vi.fn()
 
     const { rerender } = render(<EventCard event={buildEvent()} onBookClick={onBookClick} />)
     expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
 
     rerender(<EventCard event={buildEvent({ availableSeats: 0 })} onBookClick={onBookClick} />)
-    expect(screen.getByRole('button', { name: /book tickets/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /sold out/i })).toBeDisabled()
 
     rerender(
       <EventCard
@@ -38,17 +38,19 @@ describe('EventCard booking eligibility', () => {
         onBookClick={onBookClick}
       />
     )
-    expect(screen.getByRole('button', { name: /book tickets/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /event started/i })).toBeDisabled()
 
     rerender(
       <EventCard
         event={buildEvent({
           dateTime: '2020-01-01T10:00:00.000Z',
           endsAt: '2020-01-01T12:00:00.000Z',
+          ticketPrice: 0,
         })}
         onBookClick={onBookClick}
       />
     )
-    expect(screen.getByRole('button', { name: /book tickets/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /event ended/i })).toBeDisabled()
+    expect(screen.getByText('Free')).toBeInTheDocument()
   })
 })
