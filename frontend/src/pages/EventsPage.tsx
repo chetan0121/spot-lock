@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi, type EventSearchFilters } from '../api/events.ts'
 import { BookingConfirmationModal } from '../components/BookingConfirmationModal.tsx'
@@ -21,33 +21,39 @@ export function EventsPage() {
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null)
   const [confirmedBooking, setConfirmedBooking] = useState<ConfirmedBookingState | null>(null)
   const requestIdRef = useRef(0)
-
-  const loadUpcoming = useCallback(async () => {
-    const requestId = ++requestIdRef.current
-    setIsLoading(true)
-    setError(null)
-    try {
-      const data = await eventsApi.listUpcoming()
-      if (requestId === requestIdRef.current) {
-        setEvents(data)
-      }
-    } catch (err) {
-      if (requestId === requestIdRef.current) {
-        setError(getApiErrorMessage(err, 'Unable to load events'))
-      }
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setIsLoading(false)
-      }
-    }
-  }, [])
+  const [reloadCount, setReloadCount] = useState(0)
 
   useEffect(() => {
-    void loadUpcoming()
+    const requestId = ++requestIdRef.current
+
+    eventsApi
+      .listUpcoming()
+      .then(data => {
+        if (requestId === requestIdRef.current) {
+          setEvents(data)
+        }
+      })
+      .catch(err => {
+        if (requestId === requestIdRef.current) {
+          setError(getApiErrorMessage(err, 'Unable to load events'))
+        }
+      })
+      .finally(() => {
+        if (requestId === requestIdRef.current) {
+          setIsLoading(false)
+        }
+      })
+
     return () => {
       requestIdRef.current += 1
     }
-  }, [loadUpcoming])
+  }, [reloadCount])
+
+  function handleRefresh() {
+    setIsLoading(true)
+    setError(null)
+    setReloadCount(count => count + 1)
+  }
 
   async function handleSearch(filters: EventSearchFilters) {
     const requestId = ++requestIdRef.current
@@ -108,7 +114,7 @@ export function EventsPage() {
           <div>
             <button
               type="button"
-              onClick={() => void loadUpcoming()}
+              onClick={handleRefresh}
               className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
             >
               Refresh

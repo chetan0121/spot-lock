@@ -3,6 +3,7 @@ import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi } from '../api/events.ts'
 import { ErrorAlert } from './ErrorAlert.tsx'
 import type { EventItem } from '../types/index.ts'
+import { useModalDismiss } from '../utils/useModalDismiss.ts'
 
 export interface ConfirmDeleteModalProps {
   event: EventItem
@@ -13,6 +14,7 @@ export interface ConfirmDeleteModalProps {
 export function ConfirmDeleteModal({ event, onClose, onDeleted }: ConfirmDeleteModalProps) {
   const [error, setError] = useState<string | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const handleBackdropClick = useModalDismiss(onClose, isDeleting)
 
   async function handleConfirm() {
     setError(null)
@@ -28,7 +30,10 @@ export function ConfirmDeleteModal({ event, onClose, onDeleted }: ConfirmDeleteM
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+    >
       <div
         role="dialog"
         aria-modal="true"

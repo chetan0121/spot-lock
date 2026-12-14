@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import type { BookingItem } from '../types/index.ts'
 import { formatPaiseToInr } from '../utils/format.ts'
+import { useModalDismiss } from '../utils/useModalDismiss.ts'
 
 export interface BookingConfirmationModalProps {
   booking: BookingItem
@@ -14,6 +15,7 @@ export function BookingConfirmationModal({
   onClose,
 }: BookingConfirmationModalProps) {
   const navigate = useNavigate()
+  const handleBackdropClick = useModalDismiss(onClose)
 
   function handleViewBookings() {
     onClose()
@@ -21,7 +23,10 @@ export function BookingConfirmationModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+    >
       <div
         role="dialog"
         aria-modal="true"

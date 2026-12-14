@@ -3,6 +3,7 @@ import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi } from '../api/events.ts'
 import { ErrorAlert } from './ErrorAlert.tsx'
 import { MAX_POSSIBLE_TOTAL_SEATS, type EventItem } from '../types/index.ts'
+import { useModalDismiss } from '../utils/useModalDismiss.ts'
 
 export interface AddSeatsModalProps {
   event: EventItem
@@ -22,6 +23,7 @@ export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalPro
   const [seatsInput, setSeatsInput] = useState('1')
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const handleBackdropClick = useModalDismiss(onClose, isSubmitting)
 
   const maxAddable = Math.max(0, MAX_POSSIBLE_TOTAL_SEATS - event.totalSeats)
   const parsedSeats = Number(seatsInput)
@@ -66,7 +68,10 @@ export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalPro
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+    >
       <div
         role="dialog"
         aria-modal="true"
@@ -88,8 +93,9 @@ export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalPro
           <button
             type="button"
             aria-label="Close modal"
+            disabled={isSubmitting}
             onClick={onClose}
-            className="cursor-pointer rounded-lg p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="cursor-pointer rounded-lg p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <svg
               aria-hidden="true"
@@ -121,7 +127,7 @@ export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalPro
                 type="button"
                 aria-label="Decrease seats"
                 onClick={() => handleStep(-1)}
-                disabled={numericCurrent <= 0}
+                disabled={numericCurrent <= 0 || isSubmitting}
                 className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-lg bg-white text-lg font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 −
@@ -141,7 +147,7 @@ export function AddSeatsModal({ event, onClose, onSeatsAdded }: AddSeatsModalPro
                 type="button"
                 aria-label="Increase seats"
                 onClick={() => handleStep(1)}
-                disabled={numericCurrent >= maxAddable}
+                disabled={numericCurrent >= maxAddable || isSubmitting}
                 className="flex h-9 w-10 cursor-pointer items-center justify-center rounded-lg bg-white text-lg font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 +

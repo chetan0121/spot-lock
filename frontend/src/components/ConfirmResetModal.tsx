@@ -3,6 +3,7 @@ import { adminApi } from '../api/admin.ts'
 import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi } from '../api/events.ts'
 import type { EventItem } from '../types/index.ts'
+import { useModalDismiss } from '../utils/useModalDismiss.ts'
 import { ErrorAlert } from './ErrorAlert.tsx'
 
 export type ResetModalMode = 'reset' | 'demo'
@@ -22,6 +23,7 @@ export function ConfirmResetModal({
 }: ConfirmResetModalProps) {
   const [error, setError] = useState<string | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
+  const handleBackdropClick = useModalDismiss(onClose, isProcessing)
 
   const isDemo = mode === 'demo'
 
@@ -53,7 +55,10 @@ export function ConfirmResetModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+    >
       <div
         role="dialog"
         aria-modal="true"

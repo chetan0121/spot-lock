@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi, type CreateEventPayload, type UpdateEventPayload } from '../api/events.ts'
 import { AddSeatsModal } from '../components/AddSeatsModal.tsx'
@@ -25,23 +25,39 @@ export function AdminPage() {
   const [addSeatsEvent, setAddSeatsEvent] = useState<EventItem | null>(null)
   const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null)
   const [resetModalMode, setResetModalMode] = useState<ResetModalMode | null>(null)
-
-  const loadEvents = useCallback(async () => {
-    setIsLoading(true)
-    setError(null)
-    try {
-      const data = await eventsApi.searchEvents({})
-      setEvents(data)
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to load events'))
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
+  const [reloadCount, setReloadCount] = useState(0)
 
   useEffect(() => {
-    void loadEvents()
-  }, [loadEvents])
+    let cancelled = false
+
+    eventsApi
+      .searchEvents({})
+      .then(data => {
+        if (!cancelled) {
+          setEvents(data)
+        }
+      })
+      .catch(err => {
+        if (!cancelled) {
+          setError(getApiErrorMessage(err, 'Unable to load events'))
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [reloadCount])
+
+  function handleRefresh() {
+    setIsLoading(true)
+    setError(null)
+    setReloadCount(count => count + 1)
+  }
 
   async function handleCreate(payload: CreateEventPayload): Promise<boolean> {
     setError(null)
@@ -131,7 +147,7 @@ export function AdminPage() {
           <div>
             <button
               type="button"
-              onClick={() => void loadEvents()}
+              onClick={handleRefresh}
               className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
             >
               Refresh

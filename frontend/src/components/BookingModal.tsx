@@ -4,6 +4,7 @@ import { getApiErrorMessage } from '../api/client.ts'
 import { ErrorAlert } from './ErrorAlert.tsx'
 import { MAX_BOOKING_TOTAL_PAISE, type BookingItem, type EventItem } from '../types/index.ts'
 import { formatPaiseToInr } from '../utils/format.ts'
+import { useModalDismiss } from '../utils/useModalDismiss.ts'
 
 export interface BookingModalProps {
   event: EventItem
@@ -23,6 +24,7 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
   const [ticketsInput, setTicketsInput] = useState('1')
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const handleBackdropClick = useModalDismiss(onClose, isSubmitting)
 
   const parsedTickets = Number(ticketsInput)
   const isValidInteger =
@@ -71,7 +73,10 @@ export function BookingModal({ event, onClose, onBooked }: BookingModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+    >
       <div
         role="dialog"
         aria-modal="true"

@@ -5,6 +5,7 @@ import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import type { BookingItem } from '../types/index.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
 import { useCurrentTime } from '../utils/useCurrentTime.ts'
+import { useModalDismiss } from '../utils/useModalDismiss.ts'
 
 function isCancellationEligible(booking: BookingItem, now: Date): boolean {
   if (booking.status !== 'confirmed' || !booking.event) {
@@ -20,23 +21,45 @@ export function MyBookingsPage() {
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [confirmCancelBooking, setConfirmCancelBooking] = useState<BookingItem | null>(null)
   const now = useCurrentTime()
+  const closeCancelModal = useCallback(() => setConfirmCancelBooking(null), [])
+  const handleCancelBackdropClick = useModalDismiss(
+    closeCancelModal,
+    !confirmCancelBooking || cancellingId !== null
+  )
 
-  const loadBookings = useCallback(async () => {
-    setIsLoading(true)
-    setError(null)
-    try {
-      const data = await bookingsApi.listMine()
-      setBookings(data)
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to load bookings'))
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
+  const [reloadCount, setReloadCount] = useState(0)
 
   useEffect(() => {
-    void loadBookings()
-  }, [loadBookings])
+    let cancelled = false
+
+    bookingsApi
+      .listMine()
+      .then(data => {
+        if (!cancelled) {
+          setBookings(data)
+        }
+      })
+      .catch(err => {
+        if (!cancelled) {
+          setError(getApiErrorMessage(err, 'Unable to load bookings'))
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [reloadCount])
+
+  function handleRefresh() {
+    setIsLoading(true)
+    setError(null)
+    setReloadCount(count => count + 1)
+  }
 
   async function handleConfirmCancel() {
     if (!confirmCancelBooking) {
@@ -71,7 +94,7 @@ export function MyBookingsPage() {
           <div>
             <button
               type="button"
-              onClick={() => void loadBookings()}
+              onClick={handleRefresh}
               className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
             >
               Refresh
@@ -138,7 +161,10 @@ export function MyBookingsPage() {
       )}
 
       {confirmCancelBooking && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+        <div
+          onClick={handleCancelBackdropClick}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+        >
           <div
             role="dialog"
             aria-modal="true"
