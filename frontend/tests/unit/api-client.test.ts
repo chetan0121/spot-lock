@@ -114,4 +114,26 @@ describe('getApiErrorMessage', () => {
 
     window.removeEventListener('spotlock:unauthorized', listener)
   })
+
+  it('passes successful responses through the interceptor and falls back for unmapped 4xx status', () => {
+    const responseHandlers = (
+      apiClient.interceptors.response as unknown as {
+        handlers: Array<{ fulfilled: (res: unknown) => unknown }>
+      }
+    ).handlers
+    const fulfilled = responseHandlers[0]?.fulfilled
+    expect(fulfilled).toBeDefined()
+
+    const mockResponse = { status: 200, data: { ok: true } }
+    expect(fulfilled!(mockResponse)).toBe(mockResponse)
+
+    const unmapped4xx = new AxiosError('Teapot', 'ERR_BAD_REQUEST', undefined, undefined, {
+      data: {},
+      status: 418,
+      statusText: 'Teapot',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+    })
+    expect(getApiErrorMessage(unmapped4xx, 'Custom fallback')).toBe('Custom fallback')
+  })
 })
