@@ -363,7 +363,9 @@ describe('AdminPage event management', () => {
 
     await waitFor(() => {
       expect(screen.queryByText('Old Event')).not.toBeInTheDocument()
-      expect(screen.getByRole('alert')).toHaveTextContent(/unable to reset and seed demo events/i)
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /unable to reset and seed demo events/i
+      )
     })
   })
 

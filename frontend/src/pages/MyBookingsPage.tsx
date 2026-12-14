@@ -181,7 +181,10 @@ export function MyBookingsPage() {
             aria-labelledby="cancel-booking-modal-title"
             className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
           >
-            <h3 id="cancel-booking-modal-title" className="text-lg font-semibold text-slate-900">
+            <h3
+              id="cancel-booking-modal-title"
+              className="text-lg font-semibold text-slate-900"
+            >
               Cancel Booking
             </h3>
             <p className="mt-1 text-sm text-slate-600">

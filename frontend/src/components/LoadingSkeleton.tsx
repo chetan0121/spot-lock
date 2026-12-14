@@ -10,11 +10,7 @@ const layoutClasses: Record<NonNullable<LoadingSkeletonProps['layout']>, string>
   stack: 'space-y-4',
 }
 
-export function LoadingSkeleton({
-  label,
-  count = 3,
-  layout = 'grid-3',
-}: LoadingSkeletonProps) {
+export function LoadingSkeleton({ label, count = 3, layout = 'grid-3' }: LoadingSkeletonProps) {
   return (
     <div role="status" aria-live="polite">
       <span className="sr-only">{label}</span>

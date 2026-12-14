@@ -71,7 +71,9 @@ export function AdminEventForm({
 
     const ticketPrice = parseRupeesToPaise(priceRupees)
     if (ticketPrice === null) {
-      onValidationError('Ticket price must be a non-negative amount with at most 2 decimal places')
+      onValidationError(
+        'Ticket price must be a non-negative amount with at most 2 decimal places'
+      )
       return
     }
     if (ticketPrice > MAX_TICKET_PRICE_PAISE_PER_BOOKING) {
