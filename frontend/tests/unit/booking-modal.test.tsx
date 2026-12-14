@@ -290,4 +290,41 @@ describe('Ticket booking flow', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(bookBtn).toHaveFocus()
   })
+
+  it('displays Free instead of ₹0.00 for free events in BookingModal and confirmation', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: { events: [buildEvent({ availableSeats: 12, ticketPrice: 0 })] },
+    })
+    vi.mocked(apiClient.post).mockResolvedValueOnce({
+      data: {
+        booking: {
+          id: 'bk-free',
+          userId: 'user-1',
+          eventId: 'evt-1',
+          tickets: 1,
+          totalPrice: 0,
+          status: 'confirmed',
+          createdAt: '2026-12-13T15:00:00.000Z',
+        },
+      },
+    })
+
+    renderEventsWithRouter()
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
+    })
+
+    await user.click(screen.getByRole('button', { name: /book tickets/i }))
+    expect(screen.getByText(/12 seats available · free/i)).toBeInTheDocument()
+    expect(screen.queryByText(/₹0\.00/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }))
+    await waitFor(() => {
+      expect(screen.getByText(/booking confirmed/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText('Free')).toBeInTheDocument()
+    expect(screen.queryByText(/₹0\.00/)).not.toBeInTheDocument()
+  })
 })
