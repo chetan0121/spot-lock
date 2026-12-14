@@ -52,7 +52,8 @@ describe('generateDemoEvents', () => {
     expect(allVenues).toContain('Vadodara')
 
     const nightConcert = events.find(
-      e => e.category === 'Concert' && (getIstHour(e.dateTime) >= 21 || getIstHour(e.dateTime) < 3)
+      e =>
+        e.category === 'Concert' && (getIstHour(e.dateTime) >= 21 || getIstHour(e.dateTime) < 3)
     )
     expect(nightConcert).toBeDefined()
   })

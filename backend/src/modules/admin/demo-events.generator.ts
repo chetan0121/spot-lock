@@ -120,7 +120,10 @@ const DEMO_TEMPLATES: readonly DemoEventTemplate[] = [
   {
     eventCode: 'DEMO-DEL-THT-06',
     name: 'Dastangoi & Classic Stage Evening',
-    venues: ['Kamani Auditorium, Mandi House, New Delhi', 'Sri Ram Centre, Connaught Place, New Delhi'],
+    venues: [
+      'Kamani Auditorium, Mandi House, New Delhi',
+      'Sri Ram Centre, Connaught Place, New Delhi',
+    ],
     category: 'Theatre',
     status: 'Full',
     dayOffset: 9,
