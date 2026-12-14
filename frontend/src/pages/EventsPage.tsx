@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getApiErrorMessage } from '../api/client.ts'
 import { eventsApi, type EventSearchFilters } from '../api/events.ts'
 import { BookingConfirmationModal } from '../components/BookingConfirmationModal.tsx'
@@ -16,46 +16,58 @@ interface ConfirmedBookingState {
 export function EventsPage() {
   const [events, setEvents] = useState<EventItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [isSearching, setIsSearching] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null)
   const [confirmedBooking, setConfirmedBooking] = useState<ConfirmedBookingState | null>(null)
+  const requestIdRef = useRef(0)
 
-  useEffect(() => {
-    let cancelled = false
-
-    eventsApi
-      .listUpcoming()
-      .then(data => {
-        if (!cancelled) {
-          setEvents(data)
-        }
-      })
-      .catch(err => {
-        if (!cancelled) {
-          setError(getApiErrorMessage(err, 'Unable to load events'))
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
+  const loadUpcoming = useCallback(async () => {
+    const requestId = ++requestIdRef.current
+    setIsLoading(true)
+    setError(null)
+    try {
+      const data = await eventsApi.listUpcoming()
+      if (requestId === requestIdRef.current) {
+        setEvents(data)
+      }
+    } catch (err) {
+      if (requestId === requestIdRef.current) {
+        setError(getApiErrorMessage(err, 'Unable to load events'))
+      }
+    } finally {
+      if (requestId === requestIdRef.current) {
+        setIsLoading(false)
+      }
     }
   }, [])
 
+  useEffect(() => {
+    void loadUpcoming()
+    return () => {
+      requestIdRef.current += 1
+    }
+  }, [loadUpcoming])
+
   async function handleSearch(filters: EventSearchFilters) {
+    const requestId = ++requestIdRef.current
+    setIsSearching(true)
     setIsLoading(true)
     setError(null)
     try {
       const data = await eventsApi.searchEvents(filters)
-      setEvents(data)
+      if (requestId === requestIdRef.current) {
+        setEvents(data)
+      }
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Unable to search events'))
+      if (requestId === requestIdRef.current) {
+        setError(getApiErrorMessage(err, 'Unable to search events'))
+      }
     } finally {
-      setIsLoading(false)
+      if (requestId === requestIdRef.current) {
+        setIsSearching(false)
+        setIsLoading(false)
+      }
     }
   }
 
@@ -85,12 +97,25 @@ export function EventsPage() {
       <EventFilters
         onSearch={filters => void handleSearch(filters)}
         onReset={() => void handleReset()}
-        isSearching={isLoading}
+        isSearching={isSearching}
       />
 
       {isLoading && <p className="text-sm text-slate-600">Loading events...</p>}
 
-      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
+      {error && (
+        <div className="space-y-2">
+          <ErrorAlert message={error} onDismiss={() => setError(null)} />
+          <div>
+            <button
+              type="button"
+              onClick={() => void loadUpcoming()}
+              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+            >
+              Refresh
+            </button>
+          </div>
+        </div>
+      )}
 
       {!isLoading && !error && events.length === 0 && (
         <p className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
@@ -98,7 +123,7 @@ export function EventsPage() {
         </p>
       )}
 
-      {!isLoading && !error && events.length > 0 && (
+      {!isLoading && events.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {events.map(event => (
             <EventCard key={event.id} event={event} onBookClick={setSelectedEvent} />
