@@ -444,5 +444,8 @@ describe('AdminPage event management', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Unable to reset events')
     })
+
+    await user.click(screen.getByRole('button', { name: /dismiss error/i }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
