@@ -393,6 +393,36 @@ describe('AdminPage event management', () => {
     expect(apiClient.post).not.toHaveBeenCalled()
   })
 
+  it('disables AddSeatsModal stepper and close buttons while submitting', async () => {
+    const user = userEvent.setup()
+    const event = buildEvent({ id: 'evt-seats', totalSeats: 50, availableSeats: 10 })
+    let resolveAddSeats!: (value: { data: { event: EventItem } }) => void
+    const addSeatsPromise = new Promise<{ data: { event: EventItem } }>(resolve => {
+      resolveAddSeats = resolve
+    })
+
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [event] } })
+    vi.mocked(apiClient.post).mockReturnValueOnce(addSeatsPromise as never)
+
+    render(<AdminPage />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /add seats/i })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /add seats/i }))
+    await user.click(screen.getByRole('button', { name: /confirm add seats/i }))
+
+    expect(screen.getByRole('button', { name: /decrease seats/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /increase seats/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /close modal/i })).toBeDisabled()
+
+    resolveAddSeats({ data: { event: { ...event, totalSeats: 51, availableSeats: 11 } } })
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+  })
+
   it('closes Reset modal on Cancel and shows error alert when reset fails', async () => {
     const user = userEvent.setup()
     vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [] } })

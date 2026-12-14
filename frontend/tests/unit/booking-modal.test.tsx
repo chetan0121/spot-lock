@@ -267,4 +267,23 @@ describe('Ticket booking flow', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/cannot exceed ₹2,00,00,000/i)
     expect(apiClient.post).not.toHaveBeenCalled()
   })
+
+  it('closes BookingModal on Escape key when not submitting', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      data: { events: [buildEvent()] },
+    })
+
+    renderEventsWithRouter()
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled()
+    })
+
+    await user.click(screen.getByRole('button', { name: /book tickets/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })
