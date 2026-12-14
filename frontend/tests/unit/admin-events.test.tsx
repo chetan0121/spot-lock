@@ -334,4 +334,27 @@ describe('AdminPage event management', () => {
       expect(screen.getByText('Midnight Sufi & Indie Live')).toBeInTheDocument()
     })
   })
+
+  it('closes Reset modal on Cancel and shows error alert when reset fails', async () => {
+    const user = userEvent.setup()
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { events: [] } })
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new Error('Reset failed'))
+
+    render(<AdminPage />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^reset events$/i })).toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('button', { name: /^reset events$/i }))
+    await user.click(screen.getByRole('button', { name: /cancel/i }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^reset events$/i }))
+    await user.click(screen.getByRole('button', { name: /confirm reset/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Unable to reset events')
+    })
+  })
 })
