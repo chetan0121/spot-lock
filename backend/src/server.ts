@@ -1,5 +1,6 @@
 import { createApp } from './app.ts'
 import { env } from './config/env.ts'
+import { createAdminRouter } from './modules/admin/admin.routes.ts'
 import { createAuthRouter } from './modules/auth/auth.routes.ts'
 import { createBookingsRouter } from './modules/bookings/bookings.routes.ts'
 import { createEventsRouter } from './modules/events/events.routes.ts'
@@ -18,6 +19,10 @@ const app = createApp({
     jwtSecret: env.JWT_SECRET,
   }),
   bookingsRouter: createBookingsRouter({
+    prisma,
+    jwtSecret: env.JWT_SECRET,
+  }),
+  adminRouter: createAdminRouter({
     prisma,
     jwtSecret: env.JWT_SECRET,
   }),

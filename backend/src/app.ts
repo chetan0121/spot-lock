@@ -10,6 +10,7 @@ type AppDependencies = {
   authRouter?: Router
   eventsRouter?: Router
   bookingsRouter?: Router
+  adminRouter?: Router
 }
 
 export function createApp({
@@ -18,6 +19,7 @@ export function createApp({
   authRouter,
   eventsRouter,
   bookingsRouter,
+  adminRouter,
 }: AppDependencies): Express {
   const app = express()
 
@@ -47,6 +49,9 @@ export function createApp({
   }
   if (bookingsRouter) {
     app.use('/api/bookings', bookingsRouter)
+  }
+  if (adminRouter) {
+    app.use('/api/admin', adminRouter)
   }
 
   app.get('/health', async (_req, res) => {
