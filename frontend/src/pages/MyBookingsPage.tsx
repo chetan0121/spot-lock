@@ -3,6 +3,7 @@ import { bookingsApi } from '../api/bookings.ts'
 import { getApiErrorMessage } from '../api/client.ts'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import { LoadingSkeleton } from '../components/LoadingSkeleton.tsx'
+import { SuccessAlert } from '../components/SuccessAlert.tsx'
 import type { BookingItem } from '../types/index.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
 import { useCurrentTime } from '../utils/useCurrentTime.ts'
@@ -21,6 +22,7 @@ export function MyBookingsPage() {
   const [error, setError] = useState<string | null>(null)
   const [cancellingId, setCancellingId] = useState<string | null>(null)
   const [confirmCancelBooking, setConfirmCancelBooking] = useState<BookingItem | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const now = useCurrentTime()
   const closeCancelModal = useCallback(() => setConfirmCancelBooking(null), [])
   const handleCancelBackdropClick = useModalDismiss(
@@ -68,6 +70,7 @@ export function MyBookingsPage() {
     }
     const bookingId = confirmCancelBooking.id
     setError(null)
+    setSuccessMessage(null)
     setCancellingId(bookingId)
     try {
       const updated = await bookingsApi.cancelBooking(bookingId)
@@ -75,6 +78,7 @@ export function MyBookingsPage() {
         prev.map(item => (item.id === bookingId ? { ...item, status: updated.status } : item))
       )
       setConfirmCancelBooking(null)
+      setSuccessMessage('Booking cancelled and seats restored.')
     } catch (err) {
       setError(getApiErrorMessage(err, 'Unable to cancel booking'))
       setConfirmCancelBooking(null)
@@ -88,6 +92,10 @@ export function MyBookingsPage() {
       <h2 className="text-xl font-semibold text-slate-900">My Bookings</h2>
 
       {isLoading && <LoadingSkeleton label="Loading bookings..." count={3} layout="stack" />}
+
+      {successMessage && (
+        <SuccessAlert message={successMessage} onDismiss={() => setSuccessMessage(null)} />
+      )}
 
       {error && (
         <div className="space-y-2">

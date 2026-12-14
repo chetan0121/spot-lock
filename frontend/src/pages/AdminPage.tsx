@@ -7,6 +7,7 @@ import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal.tsx'
 import { ConfirmResetModal, type ResetModalMode } from '../components/ConfirmResetModal.tsx'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import { LoadingSkeleton } from '../components/LoadingSkeleton.tsx'
+import { SuccessAlert } from '../components/SuccessAlert.tsx'
 import type { EventItem, EventStatus } from '../types/index.ts'
 import { deriveEventStatus } from '../utils/eventStatus.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
@@ -28,6 +29,8 @@ export function AdminPage() {
   const [deletingEvent, setDeletingEvent] = useState<EventItem | null>(null)
   const [resetModalMode, setResetModalMode] = useState<ResetModalMode | null>(null)
   const [reloadCount, setReloadCount] = useState(0)
+  const [isFormOpen, setIsFormOpen] = useState(true)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const now = useCurrentTime()
 
   useEffect(() => {
@@ -64,9 +67,11 @@ export function AdminPage() {
 
   async function handleCreate(payload: CreateEventPayload): Promise<boolean> {
     setError(null)
+    setSuccessMessage(null)
     try {
       const created = await eventsApi.createEvent(payload)
       setEvents(prev => [...prev, created])
+      setSuccessMessage(`Event "${created.name}" created.`)
       return true
     } catch (err) {
       setError(getApiErrorMessage(err, 'Unable to create event'))
@@ -76,10 +81,12 @@ export function AdminPage() {
 
   async function handleUpdate(eventId: string, payload: UpdateEventPayload) {
     setError(null)
+    setSuccessMessage(null)
     try {
       const updated = await eventsApi.updateEvent(eventId, payload)
       setEvents(prev => prev.map(item => (item.id === eventId ? updated : item)))
       setEditingEvent(null)
+      setSuccessMessage(`Event "${updated.name}" updated.`)
     } catch (err) {
       setError(getApiErrorMessage(err, 'Unable to update event'))
     }
@@ -88,6 +95,7 @@ export function AdminPage() {
   function handleSeatsAdded(updated: EventItem) {
     setEvents(prev => prev.map(item => (item.id === updated.id ? updated : item)))
     setAddSeatsEvent(null)
+    setSuccessMessage(`Seats updated for "${updated.name}".`)
   }
 
   function handleDeleted(eventId: string) {
@@ -96,6 +104,7 @@ export function AdminPage() {
       setEditingEvent(null)
     }
     setDeletingEvent(null)
+    setSuccessMessage('Event deleted.')
   }
 
   function handleResetCleared() {
@@ -104,14 +113,22 @@ export function AdminPage() {
   }
 
   function handleResetComplete(nextEvents: EventItem[]) {
+    const mode = resetModalMode
     setEvents(nextEvents)
     setEditingEvent(null)
     setResetModalMode(null)
+    setSuccessMessage(
+      mode === 'demo'
+        ? `Reset complete and ${nextEvents.length} demo events seeded.`
+        : 'All events and bookings have been reset.'
+    )
   }
 
   function handleStartEdit(event: EventItem) {
     setError(null)
+    setSuccessMessage(null)
     setEditingEvent(event)
+    setIsFormOpen(true)
     window.scrollTo?.({ top: 0, behavior: 'smooth' })
   }
 
@@ -129,20 +146,37 @@ export function AdminPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setResetModalMode('demo')}
+            onClick={() => setIsFormOpen(prev => !prev)}
+            className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+          >
+            {isFormOpen ? 'Hide Form' : '+ New Event'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSuccessMessage(null)
+              setResetModalMode('demo')
+            }}
             className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
           >
             Reset & Add Demo Events
           </button>
           <button
             type="button"
-            onClick={() => setResetModalMode('reset')}
+            onClick={() => {
+              setSuccessMessage(null)
+              setResetModalMode('reset')
+            }}
             className="cursor-pointer rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-50"
           >
             Reset Events
           </button>
         </div>
       </div>
+
+      {successMessage && (
+        <SuccessAlert message={successMessage} onDismiss={() => setSuccessMessage(null)} />
+      )}
 
       {error && (
         <div className="space-y-2">
@@ -159,14 +193,16 @@ export function AdminPage() {
         </div>
       )}
 
-      <AdminEventForm
-        key={editingEvent?.id ?? 'new'}
-        editingEvent={editingEvent}
-        onCreate={handleCreate}
-        onUpdate={handleUpdate}
-        onCancelEdit={() => setEditingEvent(null)}
-        onValidationError={setError}
-      />
+      {isFormOpen && (
+        <AdminEventForm
+          key={editingEvent?.id ?? 'new'}
+          editingEvent={editingEvent}
+          onCreate={handleCreate}
+          onUpdate={handleUpdate}
+          onCancelEdit={() => setEditingEvent(null)}
+          onValidationError={setError}
+        />
+      )}
 
       {isLoading ? (
         <LoadingSkeleton label="Loading events..." count={4} layout="grid-2" />
