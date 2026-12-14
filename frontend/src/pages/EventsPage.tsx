@@ -6,6 +6,7 @@ import { BookingModal } from '../components/BookingModal.tsx'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
 import { EventCard } from '../components/EventCard.tsx'
 import { EventFilters } from '../components/EventFilters.tsx'
+import { LoadingSkeleton } from '../components/LoadingSkeleton.tsx'
 import type { BookingItem, EventItem } from '../types/index.ts'
 
 interface ConfirmedBookingState {
@@ -20,6 +21,7 @@ export function EventsPage() {
   const [error, setError] = useState<string | null>(null)
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null)
   const [confirmedBooking, setConfirmedBooking] = useState<ConfirmedBookingState | null>(null)
+  const [isSearchMode, setIsSearchMode] = useState(false)
   const requestIdRef = useRef(0)
   const [reloadCount, setReloadCount] = useState(0)
 
@@ -51,12 +53,14 @@ export function EventsPage() {
 
   function handleRefresh() {
     setIsLoading(true)
+    setIsSearchMode(false)
     setError(null)
     setReloadCount(count => count + 1)
   }
 
   async function handleSearch(filters: EventSearchFilters) {
     const requestId = ++requestIdRef.current
+    setIsSearchMode(true)
     setIsSearching(true)
     setIsLoading(true)
     setError(null)
@@ -96,8 +100,20 @@ export function EventsPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-slate-900">Events</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="text-xl font-semibold text-slate-900">Events</h2>
+          {!isLoading && (
+            <p className="text-xs text-slate-500">
+              {isSearchMode ? 'Showing all matching events' : 'Showing upcoming events'}
+            </p>
+          )}
+        </div>
+        {!isLoading && (
+          <span className="text-sm font-medium text-slate-500">
+            {events.length} {events.length === 1 ? 'event' : 'events'}
+          </span>
+        )}
       </div>
 
       <EventFilters
@@ -106,7 +122,7 @@ export function EventsPage() {
         isSearching={isSearching}
       />
 
-      {isLoading && <p className="text-sm text-slate-600">Loading events...</p>}
+      {isLoading && <LoadingSkeleton label="Loading events..." count={3} layout="grid-3" />}
 
       {error && (
         <div className="space-y-2">

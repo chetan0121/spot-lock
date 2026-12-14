@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { bookingsApi } from '../api/bookings.ts'
 import { getApiErrorMessage } from '../api/client.ts'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
+import { LoadingSkeleton } from '../components/LoadingSkeleton.tsx'
 import type { BookingItem } from '../types/index.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
 import { useCurrentTime } from '../utils/useCurrentTime.ts'
@@ -86,7 +87,7 @@ export function MyBookingsPage() {
     <section className="space-y-6">
       <h2 className="text-xl font-semibold text-slate-900">My Bookings</h2>
 
-      {isLoading && <p className="text-sm text-slate-600">Loading bookings...</p>}
+      {isLoading && <LoadingSkeleton label="Loading bookings..." count={3} layout="stack" />}
 
       {error && (
         <div className="space-y-2">

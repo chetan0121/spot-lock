@@ -144,43 +144,45 @@ export function EventFilters({ onSearch, onReset, isSearching = false }: EventFi
           />
         </div>
 
-        <button
-          type="button"
-          aria-expanded={isExpanded}
-          onClick={() => setIsExpanded(prev => !prev)}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
-        >
-          <svg
-            aria-hidden="true"
-            className="h-4 w-4 text-slate-500"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            onClick={() => setIsExpanded(prev => !prev)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
           >
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-          </svg>
-          Filters{activeAdvancedCount > 0 ? ` (${activeAdvancedCount})` : ''}
-        </button>
+            <svg
+              aria-hidden="true"
+              className="h-4 w-4 text-slate-500"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+            </svg>
+            Filters{activeAdvancedCount > 0 ? ` (${activeAdvancedCount})` : ''}
+          </button>
 
-        <button
-          type="button"
-          onClick={handleReset}
-          disabled={isSearching}
-          className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Reset
-        </button>
+          <button
+            type="button"
+            onClick={handleReset}
+            disabled={isSearching}
+            className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Reset
+          </button>
 
-        <button
-          type="submit"
-          disabled={isSearching}
-          className="cursor-pointer rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isSearching ? 'Searching...' : 'Search'}
-        </button>
+          <button
+            type="submit"
+            disabled={isSearching}
+            className="cursor-pointer rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isSearching ? 'Searching...' : 'Search'}
+          </button>
+        </div>
       </div>
 
       {isExpanded && (

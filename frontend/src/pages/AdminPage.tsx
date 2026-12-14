@@ -6,6 +6,7 @@ import { AdminEventForm } from '../components/AdminEventForm.tsx'
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal.tsx'
 import { ConfirmResetModal, type ResetModalMode } from '../components/ConfirmResetModal.tsx'
 import { ErrorAlert } from '../components/ErrorAlert.tsx'
+import { LoadingSkeleton } from '../components/LoadingSkeleton.tsx'
 import type { EventItem, EventStatus } from '../types/index.ts'
 import { deriveEventStatus } from '../utils/eventStatus.ts'
 import { formatIstDateTime, formatPaiseToInr } from '../utils/format.ts'
@@ -168,7 +169,7 @@ export function AdminPage() {
       />
 
       {isLoading ? (
-        <p className="text-sm text-slate-600">Loading events...</p>
+        <LoadingSkeleton label="Loading events..." count={4} layout="grid-2" />
       ) : events.length === 0 ? (
         <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
           No events created yet.
