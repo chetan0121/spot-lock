@@ -97,11 +97,11 @@ spot-lock/
 ├── frontend/                      # React 19 SPA with Tailwind CSS v4
 │   ├── src/
 │   │   ├── api/                   # Credentialed Axios client (VITE_API_BASE_URL) & API modules
-│   │   ├── components/            # Navbar, EventCard, EventFilters, BookingModal, AdminEventForm, ConfirmResetModal, ErrorAlert
+│   │   ├── components/            # Navbar, EventCard, EventFilters, BookingModal, AdminEventForm, ConfirmResetModal, LoadingSkeleton, SuccessAlert, ErrorAlert
 │   │   ├── context/               # AuthContext session & role state
 │   │   ├── pages/                 # LoginPage, RegisterPage, EventsPage, MyBookingsPage, AdminPage
 │   │   ├── types/                 # Shared TypeScript interfaces, categories, and limit constants
-│   │   ├── utils/                 # Derived event status & IST/INR paise formatters
+│   │   ├── utils/                 # Derived event status, IST/INR paise formatters, useCurrentTime, useModalDismiss
 │   │   └── App.tsx                # React Router with protected & admin-only routes
 │   ├── tests/unit/                # React Testing Library component & behavior tests
 │   ├── .env.example               # Optional VITE_API_BASE_URL configuration
@@ -242,6 +242,7 @@ npm run test                 # Unit tests
 npm run prisma:migrate:test  # Apply migrations to dedicated test DB (port 5433)
 npm run test:integration     # Integration tests against real PostgreSQL
 npm run test:coverage        # Unit test coverage
+npm run test:coverage:all    # Combined unit + integration coverage
 ```
 
 **Frontend (`cd frontend`):**
@@ -262,8 +263,9 @@ All test suites, type checks, and linters pass with coverage exceeding the 85% t
 | Suite | Command | Files | Tests | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|---|---|---|
 | **Backend Unit** | `npm run test:coverage` | 15 passed | 89 passed | 93.38% | 91.01% | 98.66% | 93.36% |
+| **Backend All (Unit + Integration)** | `npm run test:coverage:all` | 18 passed | 100 passed | 93.63% | 91.57% | 98.66% | 93.62% |
 | **Backend Integration** (PostgreSQL) | `npm run test:integration` | 3 passed | 11 passed | — | — | — | — |
-| **Frontend Unit & Component** | `npm run test:coverage` | 14 passed | 65 passed | 95.27% | 90.35% | 95.53% | 95.16% |
+| **Frontend Unit & Component** | `npm run test:coverage` | 14 passed | 65 passed | 95.27% | 90.98% | 95.53% | 95.16% |
 
 - **Backend Integration** verifies real PostgreSQL constraints, migrations, auth/role guards, concurrent seat booking, and atomic cancellation/seat restoration against the dedicated test database (`port 5433`).
 
